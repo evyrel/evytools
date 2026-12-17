@@ -1,5 +1,29 @@
 # changelog
 
+## 0.1.1 · 2026-12-17 · preview
+
+### added
+
+- live resource readings, boot details and recent events on the overview
+- expandable EFI file tree, kext release column and diagnostic filters
+- selectable log entries with keyword explanations
+- mount paths in advanced mode
+
+### improved
+
+- system typography, monochrome icons, sidebar grouping and glass surfaces
+- narrow layouts and reduced motion
+
+### fixed
+
+- compact navigation retains its expand button
+- checking releases from kext keeps the table in view
+
+### known issues
+
+- the score excludes unknown checks
+- unsigned build for Intel, tested on macOS 15.8.3
+
 ## 0.1.0 · 2026-12-17 · preview
 
 ### added

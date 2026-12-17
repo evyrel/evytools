@@ -53,23 +53,46 @@ export function Gauge({
       aria-label={t(...copy.viewChecks)}
     >
       <svg viewBox="0 0 160 160">
-        {Array.from({ length: 80 }, (_, i) => (
-          <path
-            key={i}
-            transform={"rotate(" + i * 4.5 + " 80 80)"}
-            d="M80 7v9"
-            strokeWidth="2.7"
+        <circle
+          cx="80"
+          cy="80"
+          r="72"
+          pathLength="100"
+          strokeWidth="9"
+          stroke="currentColor"
+          opacity=".12"
+          fill="none"
+        />
+        {score != null && score > 0 && (
+          <circle
+            className="arc"
+            cx="80"
+            cy="80"
+            r="72"
+            strokeWidth="9"
+            stroke="currentColor"
             strokeLinecap="round"
-            stroke={i < (score ?? 0) * 0.8 ? "#e1e2e5" : "#4c4d50"}
+            fill="none"
+            strokeDasharray={String(2 * Math.PI * 72)}
+            strokeDashoffset={2 * Math.PI * 72 * (1 - score / 100)}
+            transform="rotate(-90 80 80)"
           />
-        ))}
+        )}
       </svg>
       <strong>{score ?? "-"}</strong>
       <small>{t(...copy.outOf100)}</small>
     </button>
   );
 }
-export function Monitor({ t, interval }: { t: T; interval: number }) {
+export function Monitor({
+  t,
+  interval,
+  compact = false,
+}: {
+  t: T;
+  interval: number;
+  compact?: boolean;
+}) {
   const [data, set] = useState<ReturnType<typeof sample.parse>>();
   const [history, points] = useState<number[]>([]);
   useEffect(() => {
@@ -91,6 +114,9 @@ export function Monitor({ t, interval }: { t: T; interval: number }) {
             ]);
           prev = v.ticks;
         } catch {
+          if (!active) return;
+          prev = [];
+          points([]);
           set(undefined);
         }
       }
@@ -105,11 +131,19 @@ export function Monitor({ t, interval }: { t: T; interval: number }) {
   return (
     <Section
       title={t(...copy.liveMonitor)}
-      tools={<small>Mach · vm_stat · sysctl</small>}
+      tools={
+        compact ? (
+          <small>
+            {interval} {t("sec", "сек")}
+          </small>
+        ) : (
+          <small>Mach · vm_stat · sysctl</small>
+        )
+      }
     >
-      <div className="flow">
+      <div className="flow monitor">
         <div>
-          <small>CPU</small>
+          <small>cpu</small>
           <h2>{history.length ? history.at(-1) + "%" : "-"}</h2>
         </div>
         <svg className="graph" viewBox="0 0 300 60" preserveAspectRatio="none">
@@ -127,9 +161,15 @@ export function Monitor({ t, interval }: { t: T; interval: number }) {
           ))}
         </svg>
       </div>
-      <Row name={t(...copy.freePagesRam)}>{size(data?.free)}</Row>
-      <Row name="swap">{data?.swap || "-"}</Row>
-      <Row name={t(...copy.freeSystemVolume)}>{size(data?.available)}</Row>
+      <Row
+        name={compact ? t("free ram", "свободно ram") : t(...copy.freePagesRam)}
+      >
+        {size(data?.free)}
+      </Row>
+      {!compact && <Row name="swap">{data?.swap || "-"}</Row>}
+      {!compact && (
+        <Row name={t(...copy.freeSystemVolume)}>{size(data?.available)}</Row>
+      )}
       <Row name={t(...copy.uptime)}>
         {data?.uptime != null
           ? Math.floor(data.uptime / 3600) +
@@ -145,11 +185,13 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
   const [query, set] = useState(""),
     [only, toggle] = useState(false),
     [page, go] = useState(0);
+  const [selected, focus] = useState<number>();
   const log = logs[0];
   if (!log) return null;
   const rows = log.lines.filter(
     (l) => (!only || l[3]) && l[2].toLowerCase().includes(query.toLowerCase()),
   );
+  const hit = rows.find((r) => r[0] === selected);
   const diff = logs[1] ? firstDifference(logs[1], log) : -1;
   return (
     <>
@@ -207,13 +249,44 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
         {log.total > log.lines.length && (
           <p>{t(...copy.showingFirst10000Entries)}</p>
         )}
-        <pre>
+        {hit && (
+          <div className="panel log-hint">
+            <b>
+              {hit[0]} · {hit[1]}
+            </b>
+            <p>
+              {hit[3]
+                ? /timeout/i.test(hit[2])
+                  ? t(
+                      "timeout. compare the preceding operation with a successful boot.",
+                      "время ожидания истекло. сравните предыдущую операцию с успешной загрузкой.",
+                    )
+                  : t(
+                      "error keyword. check nearby lines and the first difference before changing settings.",
+                      "найдено ключевое слово ошибки. проверьте соседние события и первое отличие.",
+                    )
+                : t(
+                    "no error keyword on this line.",
+                    "в этой строке нет ключевых слов ошибки.",
+                  )}
+            </p>
+          </div>
+        )}
+        <div className="timeline">
           {rows.slice(page * 100, page * 100 + 100).map(([n, k, s, alert]) => (
-            <div key={n}>
-              {alert && <I.WarningCircle />} {n} · {k} {s}
-            </div>
+            <button
+              className={n === selected ? "active" : ""}
+              key={n}
+              onClick={() => focus(n)}
+            >
+              <small>{n}</small>
+              <b>
+                {alert && <I.WarningCircle />} {k}
+              </b>
+              <code>{s}</code>
+            </button>
           ))}
-        </pre>
+        </div>
       </Section>
     </>
   );

@@ -56,6 +56,7 @@ pub struct Disk {
     pub format: String,
     pub bytes: u64,
     pub mounted: bool,
+    pub mount: String,
     pub uuid: String,
     pub smart: String,
     pub external: Option<bool>,
@@ -80,6 +81,7 @@ fn flatten(v: &Value, parent: &str, out: &mut Vec<Disk>) {
             .and_then(Value::as_unsigned_integer)
             .unwrap_or_default(),
         mounted: d.contains_key("MountPoint"),
+        mount: string(v, "MountPoint"),
         ..Default::default()
     });
     for key in ["Partitions", "APFSVolumes"] {

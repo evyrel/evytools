@@ -3,8 +3,8 @@
 </p>
 <h1 align="center">evytools</h1>
 <p align="center">
-  inspect hardware, boot logs and EFI snapshots on Intel macOS.<br>
-  диагностика оборудования, журналов загрузки и снимков EFI на Intel macOS.
+  hardware monitoring, boot diagnostics and EFI inspection for Intel macOS.<br>
+  мониторинг оборудования, диагностика загрузки и проверка EFI на Intel macOS.
 </p>
 <p align="center">
   <a href="#english">english</a> · <a href="#русский">русский</a> ·
@@ -14,7 +14,7 @@
 
 ## english
 
-**0.1.0 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.1.1 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
 
 ### installation and requirements
 
@@ -26,15 +26,17 @@ the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.3. earlier
 
 ### interface
 
-press **⌘K** to find a tool or an offline guide. use the sidebar to switch between the hardware overview, disk layout, EFI inspector and boot logs. settings control language, motion, sidebar size and scan history. advanced mode reveals raw fields and disk identifiers.
+the overview places the score beside the number of completed checks. select the ring to see the evidence. the side panel shows the boot environment, live CPU load, free memory pages and recent local events. CPU load appears after two samples. a dash means a reading is unavailable.
+
+press **⌘K** to find a tool or an offline guide. use the sidebar to switch between the hardware overview, disk layout, EFI inspector and boot logs. settings control language, motion, sidebar size and scan history. advanced mode reveals raw fields, disk identifiers and reported mount paths. turn off transparency and motion in settings if needed.
 
 ### features and usage
 
 - **system.** run a scan to check CPU, memory, graphics, audio, USB, PCI, network and disks. the score counts successful checks among completed ones. read the coverage beside it. unknown checks are excluded.
-- **EFI.** open a folder containing OC or BOOT, or import a ZIP. compare file hashes and inspect XML or binary plists. review missing paths, kext dependencies, load order and AML checksums. reopen the snapshot after external edits.
+- **EFI.** open a folder containing OC or BOOT, or import a ZIP. expand a folder in the SHA-256 tab, select a file to inspect its hash and review XML or binary plists. review missing paths, kext dependencies, load order and AML checksums. reopen the snapshot after external edits.
 - **configuration.** edit a string, integer or boolean. review the changes and undo individual edits. staging creates a backup and writes a separate candidate. optional `ocvalidate` requires the matching OpenCore 1.0.8 x64 release. run `bash scripts/validator.sh` in the development environment to install it in the default store.
 - **recovery.** create a backup, verify the manifest and choose *restore copy*. inspect the new EFI in `staging`. successful validation cannot guarantee a bootable system.
-- **boot.** open two logs, filter repeated errors and compare the first differing lines. check surrounding events before attributing a failure to a particular driver.
+- **boot.** open two logs, filter repeated errors and compare the first differing lines. select a line to review a keyword match. check surrounding events before attributing a failure to a particular driver.
 
 ### architecture and privacy
 
@@ -72,7 +74,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**Предварительная версия 0.1.0 для Intel.** В evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. Приложение читает импортированную EFI и сохраняет правки в отдельной папке. Оно не монтирует разделы и не меняет прошивку.
+**Предварительная версия 0.1.1 для Intel.** В evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. Приложение читает импортированную EFI и сохраняет правки в отдельной папке. Оно не монтирует разделы и не меняет прошивку.
 
 ### установка и требования
 
@@ -84,15 +86,17 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ### интерфейс
 
-Нажмите **⌘K** для поиска инструментов и справки. В боковом меню доступны обзор оборудования, структура дисков, проверка EFI и журналы загрузки. В настройках можно сменить язык, настроить анимацию, ширину меню и историю сканирования. Расширенный режим показывает имена полей и идентификаторы дисков.
+В обзоре рядом с оценкой указано количество выполненных проверок. Нажмите на кольцо, чтобы изучить результаты. Справа находятся сведения о загрузчике, загрузка процессора, объём свободных страниц памяти и последние события. Для расчёта загрузки процессора нужны два замера. Дефис означает отсутствие данных.
+
+Нажмите **⌘K** для поиска инструментов и справки. В боковом меню доступны обзор оборудования, структура дисков, проверка EFI и журналы загрузки. В настройках можно сменить язык, настроить анимацию, ширину меню и историю сканирования. Расширенный режим показывает имена полей, идентификаторы дисков и доступные точки монтирования. Анимацию и прозрачность можно отключить.
 
 ### возможности и работа с данными
 
 - **Система.** Запустите сканирование для проверки процессора, памяти, графики, звука, USB, PCI, сети и дисков. Оценка показывает долю успешных проверок среди выполненных. Рядом указано их количество. Неизвестные результаты исключены из расчёта.
-- **EFI.** Откройте папку с OC или BOOT либо импортируйте ZIP. Сравните хеши файлов и проверьте XML или бинарный plist. Обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. После внешних правок откройте снимок заново.
+- **EFI.** Откройте папку с OC или BOOT либо импортируйте ZIP. Раскройте папку на вкладке SHA-256, выберите файл для просмотра хеша и проверьте XML или бинарный plist. Обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. После внешних правок откройте снимок заново.
 - **Конфигурация.** Измените строку, целое или логическое значение. Проверьте список правок и отмените лишние. Перед записью рабочей копии приложение создаст резервную. Утилита `ocvalidate` доступна для соответствующей сборки OpenCore 1.0.8 x64 release. Для установки в стандартное хранилище выполните `bash scripts/validator.sh` в окружении разработки.
 - **Восстановление.** Создайте резервную копию, проверьте манифест и выберите «Восстановить копию». Изучите новую EFI в папке `staging`. Успешная проверка не гарантирует загрузку.
-- **Загрузка.** Откройте два журнала, отфильтруйте повторяющиеся ошибки и сравните первые различающиеся строки. Проверьте соседние события перед выводом о причине сбоя.
+- **Загрузка.** Откройте два журнала, отфильтруйте повторяющиеся ошибки и сравните первые различающиеся строки. Выберите строку, чтобы прочитать пояснение. Проверьте соседние события перед выводом о причине сбоя.
 
 ### архитектура и приватность
 

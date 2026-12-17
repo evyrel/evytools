@@ -165,6 +165,20 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
         let _ = window.set_size(tauri::PhysicalSize::new(w, h));
         let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
     }
+    #[cfg(feature = "visual-qa")]
+    let prefs = if let Ok(lang) = std::env::var("EVY_VISUAL_LANG") {
+        Some(Preferences {
+            ru: lang == "ru",
+            compact: false,
+            advanced: false,
+            motion: false,
+            glass: true,
+            history: false,
+            interval: 2,
+        })
+    } else {
+        prefs
+    };
     let backups = Tree::list(&storage).map_err(error)?;
     s.storage = Some(storage);
     s.tree = None;
@@ -203,7 +217,7 @@ async fn run(
                 .map_err(error)?
                 .and_then(|s| serde_json::from_str::<Preferences>(&s).ok())
                 .is_none_or(|p| p.history);
-            if enabled {
+            if enabled && !cfg!(feature = "visual-qa") {
                 store
                     .save(
                         "scan",

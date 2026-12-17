@@ -34,6 +34,7 @@ export const machine = z.object({
         format: str,
         bytes: num,
         mounted: bool,
+        mount: str.optional(),
         uuid: str,
         smart: str,
         external: bool.nullable(),

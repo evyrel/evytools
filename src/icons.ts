@@ -35,3 +35,15 @@ export { CaretDownIcon as CaretDown } from "@phosphor-icons/react/dist/csr/Caret
 export { PlusIcon as Plus } from "@phosphor-icons/react/dist/csr/Plus";
 export { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 export { LockSimpleIcon as LockSimple } from "@phosphor-icons/react/dist/csr/LockSimple";
+export { HouseSimpleIcon as HouseSimple } from "@phosphor-icons/react/dist/csr/HouseSimple";
+export { TerminalWindowIcon as TerminalWindow } from "@phosphor-icons/react/dist/csr/TerminalWindow";
+export { ArchiveIcon as Archive } from "@phosphor-icons/react/dist/csr/Archive";
+export { MonitorIcon as Monitor } from "@phosphor-icons/react/dist/csr/Monitor";
+export { StackIcon as Stack } from "@phosphor-icons/react/dist/csr/Stack";
+export { FileArrowDownIcon as FileArrowDown } from "@phosphor-icons/react/dist/csr/FileArrowDown";
+export { TreeStructureIcon as TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
+export { ScanIcon as Scan } from "@phosphor-icons/react/dist/csr/Scan";
+export { DatabaseIcon as Database } from "@phosphor-icons/react/dist/csr/Database";
+export { ShieldIcon as Shield } from "@phosphor-icons/react/dist/csr/Shield";
+export { FoldersIcon as Folders } from "@phosphor-icons/react/dist/csr/Folders";
+export { ArrowUpRightIcon as ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";

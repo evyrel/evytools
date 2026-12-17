@@ -9,7 +9,7 @@ rusqlite keeps the bundled sqlite engine and synchronous transactions in the ind
 ## data flow
 
 - macOS collectors use fixed commands and argument lists. the display scanner reads system_profiler separately from audio, usb, pci, bluetooth and network groups. missing fields remain unknown.
-- diskutil plist output describes disks, containers, partitions and efi candidates. no active partition is inferred. the cpu monitor samples mach ticks only while hardware is visible. free ram means free pages. it excludes reclaimable pages.
+- diskutil plist output describes disks, containers, partitions and efi candidates. no active partition is inferred. the cpu monitor samples mach ticks while the overview or hardware page is visible. free ram means free pages. it excludes reclaimable pages.
 - the efi importer accepts an extracted folder or a zip. a snapshot is limited to 256 mib, 64 mib per file and 8192 files. paths with traversal or links are rejected. config.plist must be smaller than 4 mib. the inspector checks eight section types, selected arrays, enabled paths, bundle dependencies, duplicates and aml lengths and checksums. review each finding against the target version.
 - the editor changes boolean, string and integer leaves on a separate copy. binary input remains binary. the efi backup contains the original files including private fields. keep backups local. the manifest includes file hashes, time, source path digest and reason. verification also checks the manifest digest in sqlite. recovery produces a new staging directory and checks its contents again.
 - boot analysis reads imports up to 32 mib, groups keyword matches and compares the first 10000 lines, truncated at 1024 bytes each. the first different line ignores leading timing fields. an error keyword alone cannot establish a cause.
@@ -26,3 +26,12 @@ the signed privileged helper, efis on unmounted volumes, automated installation,
 - [opencore](https://github.com/acidanthera/OpenCorePkg), [dortania](https://dortania.github.io/OpenCore-Install-Guide/), [lilu](https://github.com/acidanthera/Lilu), [whatevergreen](https://github.com/acidanthera/WhateverGreen), [applealc](https://github.com/acidanthera/AppleALC), [virtualsmc](https://github.com/acidanthera/VirtualSMC)
 - [hackintool](https://github.com/benbaker76/Hackintool), [ocauxiliarytools](https://github.com/ic005k/OCAuxiliaryTools), [propertree](https://github.com/corpnewt/ProperTree), [ssdttime](https://github.com/corpnewt/SSDTTime), [mountefi](https://github.com/corpnewt/MountEFI), [usbtoolbox](https://github.com/USBToolBox/tool), [opcore-simplify](https://github.com/lzhoang2801/OpCore-Simplify)
 - [phosphor](https://github.com/phosphor-icons/core), [tauri window configuration](https://v2.tauri.app/reference/config/#windowconfig), [github hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+
+
+## desktop interface
+
+the native window uses the sidebar visual effect, a transparent title bar and the macOS window controls. the React layer draws a darker base, a separate sidebar and translucent silver surfaces. standard size is 1240 x 800. the minimum is 900 x 620. the overview stacks its secondary panels below the primary content on narrow screens.
+
+the system font stack lets macOS choose the optical size. page headings use 32 px at weight 700 and the health score uses 52 px with tabular figures. local Phosphor SVG modules are imported through src/icons.ts. no font files or icon downloads are required at runtime. reduced motion disables page transforms and transitions. transparency can be disabled in settings.
+
+the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep all recordings outside the repository.

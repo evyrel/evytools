@@ -1,26 +1,36 @@
+import {
+  Checks,
+  Events,
+  FileTree,
+  KextTable,
+  SidebarItem,
+  ScanMenu,
+  ToolButton,
+  Volumes,
+} from "./panels";
 import { copy } from "./locales";
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
-import { motion, MotionConfig } from "motion/react";
+import { motion, MotionConfig, useReducedMotion } from "motion/react";
 import * as I from "./icons";
 import * as M from "./model";
 import { articles, messages, names } from "./locales";
 import { Section, Row, Gauge, Monitor, Logs, type T } from "./widgets";
 const icons = [
-  I.SquaresFour,
-  I.FolderOpen,
-  I.Waveform,
-  I.PuzzlePiece,
+  I.HouseSimple,
+  I.HardDrive,
+  I.TerminalWindow,
+  I.Stack,
   I.Cpu,
   I.Pulse,
   I.Usb,
   I.SpeakerHigh,
-  I.GraphicsCard,
+  I.Monitor,
   I.HardDrives,
   I.Circuitry,
   I.Memory,
-  I.ClockCounterClockwise,
+  I.Archive,
   I.Wrench,
   I.BookOpen,
   I.GearSix,
@@ -82,6 +92,9 @@ export function App() {
     [redo, revert] = useState<M.Edit[]>([]),
     [tab, select] = useState(0),
     [target, aim] = useState(15);
+  const reduced = useReducedMotion();
+  const [safe, safety] = useState(false);
+  const [recent, remember] = useState<z.infer<typeof history>>([]);
   const t: T = (en, ru) => (p.ru ? ru : en);
   const name = (i: number) => t(...(names[i] as readonly [string, string]));
   const msg = (key: string) => t(...(messages[key] ?? messages.failed));
@@ -102,6 +115,16 @@ export function App() {
     error(false);
     try {
       const data = await invoke("run", { action });
+      if (
+        ["scan", "folder", "zip", "restore", "stage", "backup"].includes(kind)
+      ) {
+        void invoke("run", { action: { kind: "history" } })
+          .then((entries) => {
+            const parsed = history.safeParse(entries);
+            if (parsed.success) remember(parsed.data.slice(0, 3));
+          })
+          .catch(() => remember([]));
+      }
       switch (kind) {
         case "start":
         case "storage": {
@@ -112,6 +135,7 @@ export function App() {
           system(undefined);
           review(undefined);
           show([]);
+          remember([]);
           log([]);
           change([]);
           validate(undefined);
@@ -165,7 +189,7 @@ export function App() {
         }
         case "updates":
           versionsSet(updates.parse(data));
-          go(13);
+          if (page !== 3) go(13);
           break;
         case "history":
           show(history.parse(data));
@@ -204,7 +228,10 @@ export function App() {
         search(true);
         find("");
       }
-      if (e.key === "Escape") search(false);
+      if (e.key === "Escape") {
+        search(false);
+        safety(false);
+      }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -248,11 +275,25 @@ export function App() {
     </div>
   );
   const hint = (s: string) => !advanced && <p className="hint">{s}</p>;
+  const ImportIcon =
+    page === 3 ? I.Stack : page === 10 ? I.Circuitry : I.FolderOpen;
   const prompt = (
     <div className="empty">
-      <I.FolderOpen size={44} weight="duotone" />
+      <ImportIcon size={44} weight="fill" />
       <h2>{msg("efi")}</h2>
-      <p>{t(...copy.theSourceStaysReadOnlyChoose)}</p>
+      <p>
+        {page === 3
+          ? t(
+              "inspect versions, load order and dependencies in OC/Kexts.",
+              "проверьте версии, порядок загрузки и зависимости в OC/Kexts.",
+            )
+          : page === 10
+            ? t(
+                "inspect table signatures, lengths and checksums in OC/ACPI.",
+                "проверьте сигнатуры, размеры и контрольные суммы таблиц в OC/ACPI.",
+              )
+            : t(...copy.theSourceStaysReadOnlyChoose)}
+      </p>
       {pick}
     </div>
   );
@@ -286,7 +327,7 @@ export function App() {
       t(...copy.checkConfig),
       () => (r ? run({ kind: "validate" }) : go(1)),
     ],
-    [I.Cpu, t(...copy.scanHardware), () => scan()],
+    [I.Scan, t(...copy.scanHardware), () => scan()],
     [I.Waveform, t(...copy.analyzeLog), openLog],
     [
       I.DownloadSimple,
@@ -299,6 +340,12 @@ export function App() {
       () => (r ? run({ kind: "compare" }) : go(1)),
     ],
     [I.ArrowCounterClockwise, t(...copy.recovery), () => go(12)],
+    [
+      I.FileArrowDown,
+      t("export report", "экспорт отчёта"),
+      () => run({ kind: "report" }),
+    ],
+    [I.Shield, t("safety", "защита данных"), () => safety(true)],
   ];
   const hardware: [typeof I.Cpu, string, string, string, number][] = [
     [
@@ -387,7 +434,9 @@ export function App() {
     <div className="specs">
       {hardware.map(([Icon, title, value, meta, id]) => (
         <button key={title} onClick={() => go(id)}>
-          <Icon size={32} weight="duotone" />
+          <div className="emblem">
+            <Icon size={25} weight="fill" />
+          </div>
           <div>
             <small>{title}</small>
             <b>{value}</b>
@@ -402,62 +451,97 @@ export function App() {
     case 0:
       body = (
         <>
-          <div className="hero panel">
-            <Gauge score={d.score} t={t} onClick={() => go(5)} />
-            <div className="summary">
-              <h2>{t(...copy.systemHealth)}</h2>
-              <p>
-                {t(...copy.checksComplete)} · {d.known} / {d.tests.length}
-              </p>
-              <div className="ticks">
-                {d.tests.map(([key, b]) => (
-                  <i
-                    key={key}
-                    title={key}
-                    className={b == null ? "" : b ? "on" : "issue"}
-                  />
+          <div className="overview">
+            <div className="overview-main">
+              <div className="hero panel">
+                <Gauge score={d.score} t={t} onClick={() => go(5)} />
+                <div className="summary">
+                  <h2>{t(...copy.systemHealth)}</h2>
+                  <p>
+                    {t(...copy.checksComplete)} · {d.known} / {d.tests.length}
+                  </p>
+                  <div className="ticks">
+                    {d.tests.map(([key, b]) => (
+                      <i
+                        key={key}
+                        title={key}
+                        className={b == null ? "" : b ? "on" : "issue"}
+                      />
+                    ))}
+                  </div>
+                  <button className="link" onClick={() => go(5)}>
+                    {t(...copy.failedChecks)} · {d.failed}
+                    <I.CaretRight />
+                  </button>
+                </div>
+              </div>
+              <div className="heading">
+                <h2>{name(4)}</h2>
+                <button className="link" onClick={() => go(4)}>
+                  {t(...copy.details)}
+                  <I.CaretRight />
+                </button>
+              </div>
+              {cards}
+              <div className="heading">
+                <h2>{t(...copy.quickActions)}</h2>
+              </div>
+              <div className="actions">
+                {tools.map((tool) => (
+                  <ToolButton key={tool[1]} tool={tool} disabled={!!busy} />
                 ))}
               </div>
-              <button className="link" onClick={() => go(5)}>
-                {t(...copy.failedChecks)} · {d.failed}
-                <I.CaretRight />
-              </button>
             </div>
-            <div className="quick">
-              <Row name="EFI">
-                {r
-                  ? t(...copy.opened)
-                  : esp
-                    ? t(...copy.partitions) + " · " + esp.length
-                    : unknown}
-              </Row>
-              <Row name="OpenCore">{oc}</Row>
-              <Row name={name(12)}>{backups.length}</Row>
-              <Row name="Metal">
-                {metal
-                  ?.replace(/^spdisplays_metal([0-9]+)$/, "Metal $1")
-                  .replace("spdisplays_mtlgpufamilysupport_", "") || unknown}
-              </Row>
+            <div className="rail">
+              <Section
+                title={t("boot environment", "загрузочная среда")}
+                tools={
+                  <button
+                    className="icon-btn"
+                    aria-label={name(1)}
+                    onClick={() => go(1)}
+                  >
+                    <I.ArrowUpRight />
+                  </button>
+                }
+              >
+                <div className="quick">
+                  <Row name="EFI">
+                    {r
+                      ? t(...copy.opened)
+                      : esp
+                        ? t(...copy.partitions) + " · " + esp.length
+                        : unknown}
+                  </Row>
+                  <Row name="OpenCore">{oc}</Row>
+                  <Row name={name(12)}>{backups.length}</Row>
+                  <Row name="Metal">
+                    {metal
+                      ?.replace(/^spdisplays_metal([0-9]+)$/, "Metal $1")
+                      .replace("spdisplays_mtlgpufamilysupport_", "") ||
+                      unknown}
+                  </Row>
+                </div>
+              </Section>
+              <Monitor t={t} interval={p.interval} compact />
+              <Section
+                title={t("recent events", "события")}
+                tools={
+                  <button
+                    className="icon-btn"
+                    aria-label={t(...copy.history)}
+                    onClick={() => {
+                      go(5);
+                      void run({ kind: "history" });
+                    }}
+                  >
+                    <I.ClockCounterClockwise />
+                  </button>
+                }
+              >
+                <Events t={t} past={recent} />
+              </Section>
             </div>
-          </div>
-          <div className="heading">
-            <h2>{name(4)}</h2>
-            <button className="link" onClick={() => go(4)}>
-              {t(...copy.details)}
-              <I.CaretRight />
-            </button>
-          </div>
-          {cards}
-          <div className="heading">
-            <h2>{t(...copy.quickActions)}</h2>
-          </div>
-          <div className="actions">
-            {tools.map(([Icon, s, fn]) => (
-              <button key={s} onClick={fn}>
-                <Icon size={24} weight="duotone" />
-                {s}
-              </button>
-            ))}
           </div>
           <div className="footer">
             <I.LockSimple />
@@ -472,7 +556,10 @@ export function App() {
       break;
     case 1:
       body = !r ? (
-        prompt
+        <>
+          <Volumes t={t} machine={m} open={() => go(9)} />
+          {prompt}
+        </>
       ) : (
         <>
           <div className="buttons">
@@ -616,10 +703,12 @@ export function App() {
               title={tab === 2 ? "SHA-256" : "+ / − / ~"}
               tools={searchBox}
             >
-              {tab === 3 && !diff ? (
+              {tab === 2 ? (
+                <FileTree files={r.files} term={q} />
+              ) : !diff ? (
                 <p>{t(...copy.chooseCompareToOpenTheSecond)}</p>
               ) : (
-                Object.entries(tab === 2 ? r.files : (diff ?? {}))
+                Object.entries(diff)
                   .filter(([k]) => matches(k))
                   .slice(0, 250)
                   .map(([k, v]) => (
@@ -646,7 +735,19 @@ export function App() {
             </button>
           </div>
           {hint(t(...copy.openAnOpencoreLogPanicReport))}
-          <Logs logs={logs} t={t} />
+          {logs.length === 0 && (
+            <div className="empty panel">
+              <I.TerminalWindow size={50} weight="fill" />
+              <h2>{t("boot timeline", "события загрузки")}</h2>
+              <p>
+                {t(
+                  "open two logs to locate the first difference.",
+                  "откройте два журнала для поиска первого расхождения.",
+                )}
+              </p>
+            </div>
+          )}
+          <Logs key={logs[0]?.lines[0]?.[2]} logs={logs} t={t} />
         </>
       );
       break;
@@ -661,27 +762,11 @@ export function App() {
           </div>
           <Section title="OC / Kexts" tools={searchBox}>
             {!r.kexts.length && <p>{empty}</p>}
-            {r.kexts
-              .filter((k) => matches(k.name + k.id))
-              .map((k) => (
-                <Row
-                  key={k.name}
-                  name={
-                    <div>
-                      {k.name}
-                      <small>{k.id}</small>
-                    </div>
-                  }
-                >
-                  <div>
-                    {k.version} · {k.arch} ·{" "}
-                    {k.enabled == null ? "-" : String(k.enabled)}
-                    <small>
-                      {k.min} {k.deps.join(" · ")}
-                    </small>
-                  </div>
-                </Row>
-              ))}
+            <KextTable
+              items={r.kexts.filter((k) => matches(k.name + k.id))}
+              versions={versions}
+              t={t}
+            />
           </Section>
           {findings(
             r.issues.filter(
@@ -700,10 +785,56 @@ export function App() {
           {page === 4 && (
             <>
               {cards}
+              <Section title={t("system checks", "проверки системы")}>
+                <Row name={m?.arch || unknown}>{status(d.tests[0][1])}</Row>
+                <Row name="macOS">{status(d.tests[1][1])}</Row>
+              </Section>
               <Monitor t={t} interval={p.interval} />
             </>
           )}
-          {page === 6 && hint(t(...copy.connectOneDeviceAtATime))}
+          {page === 6 && (
+            <>
+              <div className="port-list">
+                {m?.groups.SPUSBDataType?.map((dev, i) => (
+                  <div className="panel" key={i}>
+                    <I.Usb weight="fill" size={20} />
+                    <span>
+                      {dev._name || "usb"}
+                      <small>
+                        {dev.location_id || dev.host_controller || ""}
+                      </small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {hint(t(...copy.connectOneDeviceAtATime))}
+            </>
+          )}
+          {page === 8 && (
+            <div className="feature-row panel">
+              <I.Monitor weight="fill" size={46} />
+              <div>
+                <h2>{gpu?.sppci_model || unknown}</h2>
+                <p>
+                  {gpu?.spdisplays_vram} ·{" "}
+                  {metal?.replace(/^spdisplays_metal([0-9]+)$/, "Metal $1") ||
+                    unknown}
+                </p>
+              </div>
+            </div>
+          )}
+          {page === 7 && (
+            <div className="feature-row panel">
+              <I.SpeakerHigh weight="fill" size={42} />
+              <div>
+                <h2>{t("audio devices", "аудиоустройства")}</h2>
+                <p>
+                  system_profiler ·{" "}
+                  {m?.groups.SPAudioDataType?.length ?? unknown}
+                </p>
+              </div>
+            </div>
+          )}
           {page >= 7 && (
             <Section title="boot-args · NVRAM">
               <Row name={page === 7 ? "alcid" : "GPU"}>
@@ -730,7 +861,11 @@ export function App() {
           {groups[page].map((key) => (
             <Section
               key={key}
-              title={key.replace("DataType", "")}
+              title={
+                advanced
+                  ? key
+                  : key.slice(2).replace("DataType", "").toLowerCase()
+              }
               tools={<small>system_profiler</small>}
             >
               {m?.groups[key]?.length ? (
@@ -741,7 +876,18 @@ export function App() {
                       .filter(([k]) => k !== "_name")
                       .map(([k, v]) => (
                         <Row name={advanced ? k : label(k)} key={k}>
-                          {v}
+                          {advanced
+                            ? v
+                            : v
+                                .replace(
+                                  /^spdisplays_metal([0-9]+)$/,
+                                  "Metal $1",
+                                )
+                                .replace(/^spdisplays_gpu$/, "GPU")
+                                .replace(
+                                  /^affirmative_string$/,
+                                  t("yes", "да"),
+                                )}
                         </Row>
                       ))}
                   </details>
@@ -767,20 +913,14 @@ export function App() {
             title={t(...copy.checks) + " · " + d.known + " / " + d.tests.length}
           >
             <p>{t(...copy.scorePassedCompleted100UnknownResults)}</p>
-            {d.tests.map(([s, b, source]) => (
-              <Row key={s} name={s}>
-                {advanced && <code>v1 · {source}</code>}
-                {status(b)}
-              </Row>
-            ))}
+            <Checks tests={d.tests} t={t} status={status} go={go} />
           </Section>
           {r && findings(r.issues)}
-          {past.map(([n, k, v], i) => (
-            <Row key={i} name={new Date(n * 1000).toLocaleString()}>
-              {k} · {v.split(" ")[0]}{" "}
-              {k === "scan" || k === "efi" ? v.slice(v.indexOf(" ")) : ""}
-            </Row>
-          ))}
+          {past.length > 0 && (
+            <Section title={t(...copy.history)}>
+              <Events t={t} past={past} />
+            </Section>
+          )}
         </>
       );
       break;
@@ -818,6 +958,8 @@ export function App() {
                         <div>
                           {c.id} · {c.format || c.fs}
                           {advanced && <small>{c.uuid}</small>}
+                          {c.fs && c.format && <small>{c.fs}</small>}
+                          {advanced && c.mount && <small>{c.mount}</small>}
                         </div>
                       }
                     >
@@ -1030,7 +1172,7 @@ export function App() {
               </button>
             </Row>
           </Section>
-          <small>evytools · 0.1.0 · x86_64</small>
+          <small className="build">evytools · 0.1.1 · x86_64</small>
         </>
       );
       break;
@@ -1056,6 +1198,8 @@ export function App() {
           </div>
           <button
             className="search"
+            title={t(...copy.search)}
+            aria-label={t(...copy.search)}
             onClick={() => {
               search(true);
               find("");
@@ -1065,48 +1209,47 @@ export function App() {
             <span>{t(...copy.search)}</span>
             <kbd>⌘ K</kbd>
           </button>
-          <nav>
-            {icons.map((Icon, i) => (
-              <button
-                key={i}
-                title={name(i)}
-                className={
-                  (i === page ? "active " : "") +
-                  ([4, 12, 14].includes(i) ? "break" : "")
-                }
-                onClick={() => go(i)}
-              >
-                <Icon size={20} weight={i === page ? "fill" : "regular"} />
-                <span>{name(i)}</span>
-              </button>
-            ))}
+          <nav aria-label={t("sections", "разделы")}>
+            <div className="nav-scroll">
+              {icons.slice(0, -1).map((Icon, i) => (
+                <SidebarItem
+                  key={i}
+                  label={name(i)}
+                  Icon={Icon}
+                  gap={[4, 12, 14].includes(i)}
+                  active={page === i}
+                  onClick={() => go(i)}
+                />
+              ))}
+            </div>
+            <SidebarItem
+              Icon={icons[15]}
+              label={name(15)}
+              gap={false}
+              active={page === 15}
+              onClick={() => go(15)}
+            />
           </nav>
         </aside>
         <main>
           <header data-tauri-drag-region>
             <h1 data-tauri-drag-region>{name(page)}</h1>
-            {root && (
-              <button
-                className="refresh"
-                disabled={!!busy}
-                onClick={() => scan()}
-              >
-                <I.ArrowClockwise />
-                {t(...copy.rescan)}
-              </button>
-            )}
+            {root && <ScanMenu t={t} scan={scan} busy={!!busy} />}
           </header>
           {notice && root && (
-            <div role="alert" className="notice">
+            <div role="alert" className={bad ? "notice error" : "notice"}>
               {bad ? <I.WarningCircle /> : <I.CheckCircle />}
               {bad ? msg(notice) : notice}
-              <button onClick={() => tell("")}>
+              <button
+                aria-label={t("close", "закрыть")}
+                onClick={() => tell("")}
+              >
                 <I.X />
               </button>
             </div>
           )}
           {busy && (
-            <div role="status" className="notice">
+            <div role="status" className="notice progress">
               <I.Pulse />
               {busy === "scan"
                 ? t(...copy.readingHardware)
@@ -1128,10 +1271,13 @@ export function App() {
           )}
           <motion.div
             key={page}
-            className="content"
-            initial={p.motion ? { opacity: 0, y: 4 } : false}
+            className={"content page-" + page}
+            initial={p.motion && !reduced ? { opacity: 0, y: 4 } : false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.19 }}
+            transition={{
+              duration: p.motion && !reduced ? 0.22 : 0,
+              ease: [0.2, 0.75, 0.25, 1],
+            }}
           >
             {root
               ? body
@@ -1151,9 +1297,47 @@ export function App() {
                 )}
           </motion.div>
         </main>
+        {safe && (
+          <div className="shade" onClick={() => safety(false)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              className="safety"
+            >
+              <I.ShieldCheck size={36} weight="fill" />
+              <h2>{t(...copy.readOnlySource)}</h2>
+              <p>{t(...copy.restoreVerifiesTheManifestAndWrites)}</p>
+              <p>
+                {t(
+                  "reports omit raw logs and paths. review backups before sharing.",
+                  "в отчёте нет исходных логов и путей. проверьте копии перед отправкой.",
+                )}
+              </p>
+              <button
+                autoFocus
+                onClick={() => {
+                  safety(false);
+                  go(12);
+                }}
+              >
+                {name(12)}
+                <I.CaretRight />
+              </button>
+              <button onClick={() => safety(false)}>
+                {t("close", "закрыть")}
+              </button>
+            </div>
+          </div>
+        )}
         {palette && (
           <div className="shade" onClick={() => search(false)}>
-            <div role="dialog" onClick={(e) => e.stopPropagation()}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t(...copy.search)}
+              onClick={(e) => e.stopPropagation()}
+            >
               <input
                 autoFocus
                 value={term}

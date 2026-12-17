@@ -12,11 +12,14 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
         : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)i];
     [view evaluateJavaScript:script completionHandler:^(id ready, NSError *err) {
         if (err || ![ready boolValue] || !waiting) {
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 500*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (i == 0 && [ready boolValue] ? 5500 : (i == 4 ? 3200 : 700))*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 inspect(view,i,retry+1,waiting || (!err && [ready boolValue]));
             });
             return;
         }
+        [view evaluateJavaScript:@"(() => { const c=document.querySelector('.content');return [document.documentElement.lang,c.clientWidth,c.scrollWidth,c.clientHeight,c.scrollHeight,getComputedStyle(document.querySelector('h1')).fontSize] })()" completionHandler:^(id result, NSError *failure){
+            if (!failure) NSLog(@"screen %@ %@",pages[i],[result componentsJoinedByString:@","]);
+        }];
         [view takeSnapshotWithConfiguration:nil completionHandler:^(NSImage *image, NSError *error) {
             if (!image) {NSLog(@"snapshot failed %@",error);return;}
             NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithData:image.TIFFRepresentation];
@@ -31,6 +34,24 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
         }];
     }];
 }
+static void inspectMaterial(NSView *view) {
+    if ([view isKindOfClass:NSVisualEffectView.class]) {
+        NSVisualEffectView *effect = (NSVisualEffectView *)view;
+        NSLog(@"native effect material %ld, behind window %d, hidden %d", (long)effect.material,
+            effect.blendingMode == NSVisualEffectBlendingModeBehindWindow, effect.hidden);
+    }
+    for (NSView *child in view.subviews) inspectMaterial(child);
+}
 void evy_audit(void *ptr) {
-    if (NSProcessInfo.processInfo.environment[@"EVY_SCREENSHOTS"]) inspect((__bridge WKWebView *)ptr,0,0,NO);
+    WKWebView *view = (__bridge WKWebView *)ptr;
+    if (NSProcessInfo.processInfo.environment[@"EVY_SCREENSHOTS"]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSWindow *window = view.window;
+            NSLog(@"window opaque %d, reduce transparency %d, reduce motion %d",
+                window.opaque, NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency,
+                NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion);
+            inspectMaterial(window.contentView.superview);
+            inspect(view,0,0,NO);
+        });
+    }
 }
