@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  intel:
+    if: github.event.repository.private == false
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: check source and install dependencies
+        run: |
+          test "$(uname -m)" = x86_64
+          bash scripts/audit.sh
+          node scripts/typography.mjs
+          git log --format=%B | node scripts/typography.mjs --message -
+          node scripts/check.mjs
+          npm ci --ignore-scripts
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup override set stable
+      - name: check rust
+        working-directory: src-tauri
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+      - name: check interface
+        run: |
+          npm run lint
+          npm test
+          npm run build
+          npx playwright install chromium --only-shell
+          npm run ui
+      - name: build intel app
+        run: |
+          npm run tauri build -- --ci --bundles app
+          test "$(lipo -archs src-tauri/target/release/bundle/macos/evytools.app/Contents/MacOS/evytools)" = x86_64

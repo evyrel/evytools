@@ -1,0 +1,29 @@
+# changelog
+
+## 0.1.0 · 2026-12-17 · preview
+
+### added
+
+- project-local toolchain, cache and build paths
+- macOS hardware and disk collectors, boot trace parser and local sqlite store
+- read-only efi import, plist checks, verified backups and recovery to staging
+- bilingual tauri window, command palette and local help
+- hardware monitor, diagnostic score with coverage and txt summaries
+- working copy editor with undo, redo and optional ocvalidate 1.0.8
+- intel packaging, checksums and github actions checks
+
+### improved
+
+- bilingual installation, usage and build instructions
+- local Git hooks and CI checks for typography, links and version metadata
+
+### fixed
+
+- unavailable disk space no longer appears as zero
+- Metal support uses a readable label
+
+### known issues
+
+- only the opencore 1.0.8 x64 release is recognized for official validation
+- full hardware scans may take tens of seconds on busy disks
+- no developer id signature or notarization

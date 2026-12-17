@@ -1,0 +1,28 @@
+# implementation notes
+
+## storage
+
+the application remembers the selected parent and a digest of the macOS volume uuid in its defaults domain. after checking the mount, the storage manager opens a user-owned evytools directory. it rechecks device and directory identity during the session. a change of volume requires a new selection. selecting a folder switches stores without migrating history.
+
+rusqlite keeps the bundled sqlite engine and synchronous transactions in the independent core. the desktop shell runs commands on the async runtime. sqlx would add a pool and asynchronous database plumbing for short local operations that currently share one session. the database uses a rollback journal, full synchronization, a schema version and an integrity check at open. sqlite handles hot journal recovery. database copies use the sqlite backup api and a separate integrity check.
+
+## data flow
+
+- macOS collectors use fixed commands and argument lists. the display scanner reads system_profiler separately from audio, usb, pci, bluetooth and network groups. missing fields remain unknown.
+- diskutil plist output describes disks, containers, partitions and efi candidates. no active partition is inferred. the cpu monitor samples mach ticks only while hardware is visible. free ram means free pages. it excludes reclaimable pages.
+- the efi importer accepts an extracted folder or a zip. a snapshot is limited to 256 mib, 64 mib per file and 8192 files. paths with traversal or links are rejected. config.plist must be smaller than 4 mib. the inspector checks eight section types, selected arrays, enabled paths, bundle dependencies, duplicates and aml lengths and checksums. review each finding against the target version.
+- the editor changes boolean, string and integer leaves on a separate copy. binary input remains binary. the efi backup contains the original files including private fields. keep backups local. the manifest includes file hashes, time, source path digest and reason. verification also checks the manifest digest in sqlite. recovery produces a new staging directory and checks its contents again.
+- boot analysis reads imports up to 32 mib, groups keyword matches and compares the first 10000 lines, truncated at 1024 bytes each. the first different line ignores leading timing fields. an error keyword alone cannot establish a cause.
+- local reports contain selected counts and rule codes. a manual version check contacts the public github releases endpoint for a fixed list of projects. machine data is never included.
+
+## boundaries
+
+the x64 release of opencore 1.0.8 and its matching ocvalidate are identified by sha-256. the optional installer downloads the official [release](https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.8), verifies the archive and extracts the validator and test inputs outside the repository. other versions receive local checks only.
+
+the signed privileged helper, efis on unmounted volumes, automated installation, verified boot recovery, firmware writes and automatic update deployment are outside this build. do not rely on a staged copy as a tested recovery device.
+
+## references
+
+- [opencore](https://github.com/acidanthera/OpenCorePkg), [dortania](https://dortania.github.io/OpenCore-Install-Guide/), [lilu](https://github.com/acidanthera/Lilu), [whatevergreen](https://github.com/acidanthera/WhateverGreen), [applealc](https://github.com/acidanthera/AppleALC), [virtualsmc](https://github.com/acidanthera/VirtualSMC)
+- [hackintool](https://github.com/benbaker76/Hackintool), [ocauxiliarytools](https://github.com/ic005k/OCAuxiliaryTools), [propertree](https://github.com/corpnewt/ProperTree), [ssdttime](https://github.com/corpnewt/SSDTTime), [mountefi](https://github.com/corpnewt/MountEFI), [usbtoolbox](https://github.com/USBToolBox/tool), [opcore-simplify](https://github.com/lzhoang2801/OpCore-Simplify)
+- [phosphor](https://github.com/phosphor-icons/core), [tauri window configuration](https://v2.tauri.app/reference/config/#windowconfig), [github hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
