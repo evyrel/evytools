@@ -22,7 +22,7 @@
 
 ## english
 
-**0.2.0-alpha.1 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.2.0-alpha.2 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
 
 ### installation and requirements
 
@@ -41,9 +41,10 @@ open help to revisit the first-launch introduction. use the appearance settings 
 ### features and usage
 
 - **system.** run a scan to check CPU, memory, graphics, audio, USB, PCI, network and disks. open an EFI snapshot for boot checks. the score gives each applicable check equal weight. network, sleep and updates have separate pages. sleep displays power settings, active assertions and matching events from an imported log.
-- **EFI.** open a folder containing OC or BOOT, or import a ZIP. expand a folder in the SHA-256 tab, select a file to inspect its hash and review XML or binary plists. review missing paths, kext dependencies, load order and AML checksums. reopen the snapshot after external edits.
-- **configuration.** edit a string, integer or boolean. review the changes and undo individual edits. staging creates a backup and writes a separate candidate. optional `ocvalidate` requires the matching OpenCore 1.0.8 x64 release. run `bash scripts/validator.sh` in the development environment to install it in the default store.
-- **recovery.** create a backup, verify the manifest and choose *restore copy*. inspect the new EFI in `staging`. successful validation cannot guarantee a bootable system.
+- **EFI.** open a folder containing OC or BOOT, or import a ZIP. expand a folder in the SHA-256 tab, select a file to inspect its hash and review XML or binary plists. review missing paths, kext dependencies, load order and AML checksums. reopen the snapshot after external edits. for an already mounted EFI partition, check the parent disk before opening it in Finder or importing it.
+- **configuration.** search dictionaries and arrays, edit typed values and review each change. undo or redo edits before staging. the app checks the preview hash, backs up the original and saves a separate candidate.
+- **validation.** optional `ocvalidate` support covers official x64 releases of OpenCore 1.0.5 - 1.0.8. run `bash scripts/validator.sh all` in the development environment to install all four versions in the default store. the app uses only a matching validator.
+- **recovery.** name a backup and add a comment. verify it to browse files, compare two copies, export a private ZIP or restore into `staging`. the ZIP contains the entire EFI including SMBIOS data. keep it private. verification cannot guarantee a successful boot.
 - **boot.** open two logs, filter repeated errors and compare the first differing lines. select a line to review a keyword match. check surrounding events before attributing a failure to a particular driver.
 
 ### architecture and privacy
@@ -82,7 +83,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 0.2.0-alpha.1 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
+**предварительная версия 0.2.0-alpha.2 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
 
 ### установка и требования
 
@@ -101,9 +102,10 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 ### возможности и работа с данными
 
 - **система.** запустите сканирование для проверки процессора, памяти, графики, звука, USB, PCI, сети и дисков. откройте снимок EFI для проверки загрузчика. у всех применимых проверок одинаковый вес. сеть, сон и обновления вынесены в отдельные разделы. в разделе сна доступны параметры питания, блокировки сна и события из открытого журнала.
-- **EFI.** откройте папку с OC или BOOT либо импортируйте ZIP. раскройте папку на вкладке SHA-256, выберите файл для просмотра хеша и проверьте XML или бинарный plist. обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. после внешних правок откройте снимок заново.
-- **конфигурация.** измените строку, целое или логическое значение. проверьте список правок и отмените лишние. перед записью рабочей копии приложение создаст резервную. утилита `ocvalidate` доступна для соответствующей сборки OpenCore 1.0.8 x64 release. для установки в стандартное хранилище выполните `bash scripts/validator.sh` в окружении разработки.
-- **восстановление.** создайте резервную копию, проверьте манифест и выберите «восстановить копию». изучите новую EFI в папке `staging`. успешная проверка не гарантирует загрузку.
+- **EFI.** откройте папку с OC или BOOT либо импортируйте ZIP. раскройте папку на вкладке SHA-256, выберите файл для просмотра хеша и проверьте XML или бинарный plist. обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. после внешних правок откройте снимок заново. у смонтированного раздела EFI проверьте родительский диск перед импортом или открытием в Finder.
+- **конфигурация.** используйте поиск по словарям и массивам. изменяйте значения с сохранением типа, отменяйте и повторяйте правки. перед сохранением отдельного кандидата приложение проверит хеш предпросмотра и создаст резервную копию оригинала.
+- **проверка.** для официальных релизов OpenCore 1.0.5 - 1.0.8 x64 доступна проверка через `ocvalidate`. команда `bash scripts/validator.sh all` в окружении разработки установит четыре версии в стандартное хранилище. приложение запускает только подходящую версию.
+- **восстановление.** задайте название и комментарий к копии. после проверки можно просмотреть файлы, сравнить две копии, экспортировать ZIP или восстановить EFI в `staging`. архив содержит полную EFI с данными SMBIOS. храните его в закрытом доступе. успешная проверка не гарантирует загрузку.
 - **загрузка.** откройте два журнала, отфильтруйте повторяющиеся ошибки и сравните первые различающиеся строки. выберите строку, чтобы прочитать пояснение. проверьте соседние события перед выводом о причине сбоя.
 
 ### архитектура и приватность

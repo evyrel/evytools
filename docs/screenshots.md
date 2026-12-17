@@ -1,6 +1,6 @@
 # interface | интерфейс
 
-evytools 0.2.0-alpha.1 · macOS · 1240 x 800
+evytools 0.2.0-alpha.2 · macOS · 1240 x 800
 
 native app captures with hardware details, identifiers and local paths hidden before capture. the EFI, kext, ACPI and boot views show the import workflow.
 

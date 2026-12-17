@@ -24,6 +24,15 @@ export const messages: Record<string, [string, string]> = {
     "Connect the storage volume or select a writable folder. A new evytools directory will be used there.",
     "Подключите диск или выберите доступную для записи папку. В ней будет использоваться каталог evytools.",
   ],
+  changed: [
+    "The source changed. Refresh and select it again.",
+    "Источник изменился. Обновите список и выберите его заново.",
+  ],
+  roundtrip: [
+    "The saved plist differs from the preview. No candidate was created.",
+    "Содержимое plist отличается от предпросмотра. Кандидат не создан.",
+  ],
+  unchanged: ["No changes to save", "Нет изменений для сохранения"],
   edit: [
     "Cannot apply this edit. Check the value and its type.",
     "Не удалось применить правку. Проверьте значение и тип данных.",
@@ -55,8 +64,8 @@ export const messages: Record<string, [string, string]> = {
     "Проверка не пройдена. Не используйте эту копию.",
   ],
   version: [
-    "ocvalidate requires a verified OpenCore 1.0.8 x64 release binary",
-    "Для ocvalidate нужен подтверждённый OpenCore 1.0.8 x64 release",
+    "OpenCore version unknown. Supported x64 releases range from 1.0.5 to 1.0.8.",
+    "Версия OpenCore не распознана. Поддерживаются релизы x64 с 1.0.5 по 1.0.8.",
   ],
   validator: [
     "ocvalidate is missing or has an unexpected checksum",
@@ -93,7 +102,7 @@ export const articles = [
     "https://dortania.github.io/OpenCore-Install-Guide/",
   ],
   [
-    "OpenCore 1.0.8",
+    "OpenCore 1.0.5 - 1.0.8",
     "Review missing paths first. ocvalidate checks configuration conventions. A successful check cannot guarantee boot.",
     "Сначала проверьте отсутствующие файлы. ocvalidate проверяет правила конфигурации. Успешная проверка не гарантирует загрузку.",
     "https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.8",
@@ -189,10 +198,10 @@ export const copy = {
   workingCopy: ["Working copy", "Рабочая копия"],
   undo: ["Undo", "Отменить"],
   redo: ["Redo", "Повторить"],
-  backUpAndStage: ["Back up and stage", "Копия и подготовка"],
+  backUpAndStage: ["Back up and stage", "Создать рабочую копию"],
   first200MatchesPrivateKeysAre: [
-    "First 200 matches. Private keys are hidden. Exports stay in staging.",
-    "Первые 200 совпадений. Приватные поля скрыты. Результат остаётся в staging.",
+    "Private keys are hidden. Changes stay in staging.",
+    "Приватные поля скрыты. Сначала создаётся резервная копия, затем рабочая копия в staging.",
   ],
   chooseCompareToOpenTheSecond: [
     "Choose Compare to open the second folder",

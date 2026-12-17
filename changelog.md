@@ -1,5 +1,15 @@
 # changelog
 
+## 0.2.0-alpha.2 · 2026-12-17 · preview
+
+- recheck mounted EFI partitions before import or opening Finder
+- edit typed XML and binary plist trees with search, undo, redo and SHA-256 preview
+- select a matching ocvalidate for OpenCore 1.0.5 - 1.0.8 x64 releases
+- name, inspect, compare and export verified backups
+- distinguish staging from recovery in local history
+
+добавлены проверка раздела EFI перед импортом, редактор дерева plist, выбор валидатора и сравнение копий. подготовка правок и восстановление теперь различаются в истории.
+
 ## 0.2.0-alpha.1 · 2026-12-17 · preview
 
 - show diagnostic progress until all applicable checks have results

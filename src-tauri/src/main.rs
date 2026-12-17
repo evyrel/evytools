@@ -50,23 +50,62 @@ struct Preferences {
 enum Action {
     Start,
     Storage,
-    Settings { prefs: Preferences },
-    Page { index: u8 },
-    Scan { full: bool },
+    Settings {
+        prefs: Preferences,
+    },
+    Page {
+        index: u8,
+    },
+    Scan {
+        full: bool,
+    },
     History,
     Folder,
     Zip,
     Compare,
-    Backup,
+    Backup {
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        comment: String,
+    },
+    Snapshot {
+        id: String,
+    },
+    CompareBackups {
+        left: String,
+        right: String,
+    },
+    ExportBackup {
+        id: String,
+    },
+    Partition {
+        id: String,
+        parent: String,
+        uuid: String,
+        finder: bool,
+    },
+    Preview {
+        edits: Vec<Edit>,
+    },
     Backups,
-    Verify { id: String },
-    Restore { id: String },
+    Verify {
+        id: String,
+    },
+    Restore {
+        id: String,
+    },
     Validate,
-    Stage { edits: Vec<Edit> },
+    Stage {
+        edits: Vec<Edit>,
+        digest: String,
+    },
     Log,
     Database,
     Report,
-    Reveal { area: Area },
+    Reveal {
+        area: Area,
+    },
     Updates,
 }
 #[derive(Deserialize)]
@@ -91,8 +130,16 @@ fn encode<T: Serialize>(v: T) -> Response {
 fn error(e: anyhow::Error) -> String {
     match e.to_string().as_str() {
         "offline" | "storage" | "space" | "size" | "path" | "cancel" | "integrity" | "version"
-        | "validator" | "type" | "efi" | "edit" => e.to_string(),
+        | "changed" | "roundtrip" | "duplicate" | "dictionary" | "validator" | "type" | "efi"
+        | "edit" => e.to_string(),
         _ => "failed".into(),
+    }
+}
+fn verification_error(e: anyhow::Error) -> String {
+    if e.to_string() == "cancel" {
+        "cancel".into()
+    } else {
+        "integrity".into()
     }
 }
 async fn pick(folder: bool, extensions: &[&str]) -> Result<PathBuf, String> {
@@ -284,18 +331,71 @@ async fn run(
             s.tree = Some(new);
             return encode(report);
         }
-        Action::Backup => {
+        Action::Partition {
+            id,
+            parent,
+            uuid,
+            finder,
+        } => {
+            let disks = tokio::select! {d=system::disks()=>d.map_err(error)?,_=state.signal.notified()=>return Err("cancel".into())};
+            let root = system::verified_mount(&disks, &id, &parent, &uuid).map_err(error)?;
+            if finder {
+                let opened = tokio::process::Command::new("/usr/bin/open")
+                    .arg(root)
+                    .status()
+                    .await;
+                if !opened.is_ok_and(|s| s.success()) {
+                    return Err("failed".into());
+                }
+                return Ok(Value::Null);
+            }
+            let tree = load(root.join("EFI"), stop).await?;
+            let report = tree.review();
+            store
+                .save(
+                    "efi",
+                    &format!("{} | {}", report.files.len(), report.issues.len()),
+                )
+                .map_err(error)?;
+            s.tree = Some(tree);
+            return encode(report);
+        }
+        Action::Preview { edits } => {
+            let (view, _) = s
+                .tree
+                .as_ref()
+                .ok_or("efi")?
+                .preview(&edits)
+                .map_err(error)?;
+            return encode(view);
+        }
+        Action::Snapshot { id } => {
+            let (manifest, _) = Tree::verified(&store, &id, &stop).map_err(verification_error)?;
+            return encode(manifest);
+        }
+        Action::CompareBackups { left, right } => {
+            if left == right {
+                return Err("path".into());
+            }
+            let a = Tree::verify(&store, &left, &stop).map_err(verification_error)?;
+            let b = Tree::verify(&store, &right, &stop).map_err(verification_error)?;
+            return encode(a.diff(&b));
+        }
+        Action::ExportBackup { id } => {
+            return encode(Tree::export_verified(&store, &id, &stop).map_err(error)?);
+        }
+        Action::Backup { name, comment } => {
             let m = s
                 .tree
                 .as_ref()
                 .ok_or("efi")?
-                .save(&store, true, "manual", &stop)
+                .save_labeled(&store, true, "manual", (&name, &comment), &stop)
                 .map_err(error)?;
             return encode(m.id);
         }
         Action::Backups => return encode(Tree::list(&store).map_err(error)?),
         Action::Verify { ref id } | Action::Restore { ref id } => {
-            let tree = Tree::verify(&store, id, &stop).map_err(|_| "integrity")?;
+            let tree = Tree::verify(&store, id, &stop).map_err(verification_error)?;
             if matches!(action, Action::Restore { .. }) {
                 return encode(
                     tree.save(&store, false, "restore", &stop)
@@ -314,19 +414,34 @@ async fn run(
                     .map_err(error)?,
             );
         }
-        Action::Stage { edits } => {
+        Action::Stage { edits, digest } => {
             let tree = s.tree.as_ref().ok_or("efi")?;
+            let (view, _) = tree.preview(&edits).map_err(error)?;
+            if edits.is_empty() || view.digest != digest {
+                return Err("changed".into());
+            }
+            if tree.review().files.get("OC/config.plist") == Some(&digest) {
+                return Err("unchanged".into());
+            }
             let b = tree
                 .save(&store, true, "before edit", &stop)
                 .map_err(error)?;
             let mut candidate = Tree::verify(&store, &b.id, &stop).map_err(error)?;
             candidate.edit(&edits).map_err(error)?;
             let review = candidate.review();
-            let validation = candidate.validate(&store).await.ok();
+            if review.files.get("OC/config.plist") != Some(&digest) {
+                return Err("roundtrip".into());
+            }
+            let (validation, unavailable) = match candidate.validate(&store).await {
+                Ok(v) => (Some(v), None),
+                Err(e) => (None, Some(error(e))),
+            };
             let m = candidate
                 .save(&store, false, "edit", &stop)
                 .map_err(error)?;
-            return Ok(json!({"id":m.id,"issues":review.issues,"validation":validation}));
+            return Ok(
+                json!({"id":m.id,"backup":b.id,"digest":digest,"issues":review.issues,"validation":validation,"unavailable":unavailable}),
+            );
         }
         Action::Database => {
             store.backup_db().map_err(error)?;

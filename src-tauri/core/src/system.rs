@@ -58,6 +58,7 @@ pub struct Disk {
     pub mounted: bool,
     pub mount: String,
     pub uuid: String,
+    pub model: String,
     pub smart: String,
     pub external: Option<bool>,
     pub free: Option<u64>,
@@ -114,6 +115,9 @@ pub async fn disks() -> Result<Vec<Disk>> {
                 continue;
             };
             row.uuid = string(&v, "DiskUUID");
+            row.model = string(&v, "MediaName");
+            row.mount = string(&v, "MountPoint");
+            row.mounted = !row.mount.is_empty();
             row.smart = string(&v, "SMARTStatus");
             row.fs = string(&v, "FilesystemType");
             if let Some(d) = v.as_dictionary() {
@@ -517,4 +521,31 @@ pub async fn updates() -> BTreeMap<String, Option<String>> {
         }
     }
     out
+}
+
+pub fn verified_mount(
+    disks: &[Disk],
+    id: &str,
+    parent: &str,
+    uuid: &str,
+) -> Result<std::path::PathBuf> {
+    ensure!(uuid.len() == 36 && !parent.is_empty(), "changed");
+    let mut matches = disks.iter().filter(|d| d.uuid == uuid);
+    let d = matches.next().ok_or_else(|| anyhow::anyhow!("changed"))?;
+    ensure!(
+        matches.next().is_none()
+            && d.id == id
+            && d.parent == parent
+            && d.format == "EFI"
+            && d.mounted,
+        "changed"
+    );
+    let path = std::path::Path::new(&d.mount);
+    ensure!(
+        path.parent() == Some(std::path::Path::new("/Volumes"))
+            && path.is_dir()
+            && path.canonicalize()? == path,
+        "changed"
+    );
+    Ok(path.to_owned())
 }

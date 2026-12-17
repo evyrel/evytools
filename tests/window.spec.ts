@@ -170,6 +170,16 @@ test("imported configuration keeps unknown version and stages typed changes", as
                 kexts: [],
                 acpi: [],
               };
+            case "preview": {
+              const value = action.edits?.at(-1)?.value ?? "5";
+              return {
+                digest: "test-hash",
+                changes: action.edits?.map((e) => ["5", e.value]) ?? [],
+                entries: [[["Misc", "Timeout"], "integer", value]],
+                containers: [],
+                truncated: false,
+              };
+            }
             case "stage":
               return {
                 id: "edited-" + action.edits?.[0].value,
@@ -202,7 +212,10 @@ test("imported configuration keeps unknown version and stages typed changes", as
   await expect(page.getByText(/staging \| edited-7/)).toBeVisible();
   await page.locator("nav button").first().click();
   await expect(page.getByText("REL-108")).toHaveCount(0);
-  await page.locator("nav button").nth(12).click();
+  await page
+    .locator("nav")
+    .getByRole("button", { name: "Backups", exact: true })
+    .click();
   await expect(page.getByText(/Free · 0 B/)).toHaveCount(0);
 });
 test("first launch, language, accessible preferences and reduced motion", async ({
@@ -284,4 +297,139 @@ test("offline updates and denied import keep the interface usable", async ({
   ).toContainText("Not checked");
   await page.getByRole("button", { name: "Overview", exact: true }).click();
   await expect(page.locator("h1")).toHaveText("Overview");
+});
+
+test("nested plist changes, backup comparison and explicit export", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 620 });
+  await page.addInitScript(() => {
+    const ids = ["1700000001-first", "1700000000-second"];
+    const view = (values: string[]) => ({
+      entries: values.map((s, i) => [
+        ["Kernel", "Add", String(i)],
+        "string",
+        s,
+      ]),
+      containers: [
+        [[], "dictionary", "1"],
+        [["Kernel"], "dictionary", "1"],
+        [["Kernel", "Add"], "array", String(values.length)],
+      ],
+      truncated: false,
+    });
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      value: {
+        invoke: async (
+          _cmd: string,
+          {
+            action,
+          }: {
+            action?: {
+              kind: string;
+              id?: string;
+              edits?: { op: string; value: string }[];
+            };
+          } = {},
+        ) => {
+          switch (action?.kind) {
+            case "start":
+              return { path: "/fixture", prefs: null, backups: ids };
+            case "folder":
+              return {
+                version: "1.0.7",
+                files: { "OC/config.plist": "initial" },
+                issues: [],
+                kexts: [],
+                acpi: [],
+                ...view([]),
+              };
+            case "preview": {
+              const values: string[] = [];
+              for (const edit of action.edits ?? [])
+                if (edit.op === "add") values.push(edit.value);
+                else values.pop();
+              return {
+                ...view(values),
+                digest: "digest",
+                changes: action.edits?.map((e) => ["", e.value]),
+              };
+            }
+            case "snapshot":
+              return {
+                id: action.id,
+                stamp: 1700000000,
+                version: "1.0.7",
+                name: "Stable",
+                reason: "manual",
+                source: "source-id",
+                comment: "Before edits",
+                verified: true,
+                files: { "OC/config.plist": "abc" },
+                dirs: [],
+              };
+            case "compareBackups":
+              return { "OC/config.plist": "~" };
+            case "exportBackup":
+              document.body.dataset.exported = action.id;
+              return "copy.zip";
+            case "restore":
+              document.body.dataset.restored = action.id;
+              return "restored";
+            default:
+              return null;
+          }
+        },
+      },
+    });
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Open EFI").click();
+  await page.locator(".tabs button").nth(1).click();
+  await expect(button("Remove Kernel")).toBeDisabled();
+  await button("Kernel").click();
+  await page.locator(".plist-row").getByText("Add", { exact: true }).click();
+  await page.locator(".crumbs button").last().click();
+  await page.getByPlaceholder("Value", { exact: true }).fill("Example.kext");
+  await button("Insert").click();
+  await expect(page.getByRole("textbox")).toHaveValue("Example.kext");
+  await button("Remove 0").click();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await button("Undo").click();
+  await page.getByRole("searchbox").fill("example");
+  await expect(
+    page.getByLabel("Kernel | Add | 0", { exact: true }),
+  ).toHaveValue("Example.kext");
+  await page
+    .locator("nav")
+    .getByRole("button", { name: "Backups", exact: true })
+    .click();
+  await button("Verify and inspect").first().click();
+  await expect(page.getByText("Before edits")).toBeVisible();
+  await button("Compare").click();
+  await expect(page.getByText("Changed", { exact: true })).toBeVisible();
+  await button("Restore copy").click();
+  await button("Cancel").click();
+  await expect(page.locator("body")).not.toHaveAttribute("data-restored");
+  await button("Export ZIP").click();
+  await expect(page.getByText(/private SMBIOS/)).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-exported");
+  await button("Save ZIP").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-exported",
+    "1700000001-first",
+  );
+  await button("Restore copy").click();
+  await button("Restore to staging").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-restored",
+    "1700000001-first",
+  );
+  expect(
+    await page
+      .locator(".content")
+      .evaluate((e) => e.scrollWidth <= e.clientWidth + 2),
+  ).toBeTruthy();
 });

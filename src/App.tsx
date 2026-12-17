@@ -1,3 +1,5 @@
+import { PlistEditor } from "./PlistEditor";
+import { Backups, type BackupAction } from "./Backups";
 import {
   Checks,
   Events,
@@ -61,7 +63,6 @@ type Action =
         | "storage"
         | "folder"
         | "zip"
-        | "backup"
         | "compare"
         | "validate"
         | "backups"
@@ -73,9 +74,17 @@ type Action =
     }
   | { kind: "scan"; full: boolean }
   | { kind: "settings"; prefs: M.Prefs }
-  | { kind: "verify" | "restore"; id: string }
+  | BackupAction
+  | { kind: "preview"; edits: M.Edit[] }
+  | {
+      kind: "partition";
+      id: string;
+      parent: string;
+      uuid: string;
+      finder: boolean;
+    }
   | { kind: "reveal"; area: "backups" | "reports" | "staging" }
-  | { kind: "stage"; edits: M.Edit[] };
+  | { kind: "stage"; edits: M.Edit[]; digest: string };
 export function App() {
   const [p, set] = useState(defaults),
     [page, nav] = useState(0),
@@ -99,6 +108,13 @@ export function App() {
     [redo, revert] = useState<M.Edit[]>([]),
     [tab, select] = useState(0),
     [target, aim] = useState(15);
+  const [draft, updateDraft] = useState<M.Preview>();
+  const [manifest, inspect] = useState<M.Manifest>();
+  const [comparison, setComparison] = useState<{
+    left: string;
+    right: string;
+    files: Record<string, string>;
+  }>();
   const reduced = useReducedMotion();
   const [welcome, introduce] = useState(false);
   const [safe, safety] = useState(false);
@@ -116,7 +132,10 @@ export function App() {
     search(false);
     find("");
   };
-  async function run(action: Action) {
+  async function run(
+    action: Action,
+    nextRedo: M.Edit[] = [],
+  ): Promise<boolean> {
     const kind = action.kind;
     working(kind);
     tell("");
@@ -124,7 +143,15 @@ export function App() {
     try {
       const data = await invoke("run", { action });
       if (
-        ["scan", "folder", "zip", "restore", "stage", "backup"].includes(kind)
+        [
+          "scan",
+          "folder",
+          "zip",
+          "restore",
+          "backup",
+          "partition",
+          "stage",
+        ].includes(kind)
       ) {
         void invoke("run", { action: { kind: "history" } })
           .then((entries) => {
@@ -140,12 +167,16 @@ export function App() {
           set(v.prefs ?? defaults);
           store(v.path);
           list(v.backups);
+          inspect(undefined);
+          setComparison(undefined);
+          revert([]);
           system(undefined);
           review(undefined);
           show([]);
           remember([]);
           log([]);
           change([]);
+          updateDraft(undefined);
           validate(undefined);
           staged(undefined);
           compare(undefined);
@@ -158,12 +189,15 @@ export function App() {
           system(M.machine.parse(data));
           break;
         case "folder":
+        case "partition":
         case "zip":
+          if (action.kind === "partition" && action.finder) break;
           review(M.review.parse(data));
           compare(undefined);
           validate(undefined);
           staged(undefined);
           change([]);
+          updateDraft(undefined);
           revert([]);
           select(0);
           go(1);
@@ -177,6 +211,26 @@ export function App() {
           break;
         case "restore":
           tell(t(...copy.restoredToStaging) + " | " + data);
+          break;
+        case "snapshot":
+          inspect(M.manifest.parse(data));
+          setComparison(undefined);
+          break;
+        case "compareBackups":
+          setComparison({
+            left: action.left,
+            right: action.right,
+            files: z.record(z.string(), z.string()).parse(data),
+          });
+          break;
+        case "exportBackup":
+          tell(t(...copy.savedToReports) + " | " + z.string().parse(data));
+          break;
+        case "preview":
+          updateDraft(M.preview.parse(data));
+          change(action.edits);
+          revert(nextRedo);
+          staged(undefined);
           break;
         case "verify":
           tell(ok + " · " + action.id);
@@ -215,17 +269,35 @@ export function App() {
           break;
         case "stage":
           staged(M.candidate.parse(data));
-          await run({ kind: "backups" });
+
           break;
       }
+      return true;
     } catch (e) {
+      if (kind === "snapshot" || kind === "restore" || kind === "exportBackup")
+        inspect(undefined);
+      if (kind === "compareBackups") {
+        inspect(undefined);
+        setComparison(undefined);
+      }
       if (e !== "cancel") {
         const key = String(e);
         if (key === "storage" || key === "offline") store("");
         tell(key);
         error(true);
       }
+      return false;
     } finally {
+      if (kind === "stage") {
+        try {
+          list(
+            strings.parse(await invoke("run", { action: { kind: "backups" } })),
+          );
+        } catch {
+          error(true);
+          tell("failed");
+        }
+      }
       working("");
     }
   }
@@ -432,12 +504,6 @@ export function App() {
       <I.DownloadSimple />
       {t(...copy.checkGithubReleases)}
     </button>
-  );
-  const latest = edits.filter(
-    (e, i) =>
-      !edits
-        .slice(i + 1)
-        .some((v) => JSON.stringify(v.path) === JSON.stringify(e.path)),
   );
   const menu: [string, () => void][] = [
     ...names.map((_, i): [string, () => void] => [name(i), () => go(i)]),
@@ -666,7 +732,22 @@ export function App() {
     case 1:
       body = !r ? (
         <>
-          <Volumes t={t} machine={m} open={() => go(9)} />
+          <Volumes
+            t={t}
+            machine={m}
+            open={() => go(9)}
+            busy={!!busy}
+            advanced={advanced}
+            select={(d, finder) =>
+              run({
+                kind: "partition",
+                id: d.id,
+                parent: d.parent,
+                uuid: d.uuid,
+                finder,
+              })
+            }
+          />
           {prompt}
         </>
       ) : (
@@ -679,7 +760,9 @@ export function App() {
             <button onClick={() => run({ kind: "compare" })}>
               {t(...copy.compare)}
             </button>
-            <button onClick={() => run({ kind: "backup" })}>{name(12)}</button>
+            <button onClick={() => run({ kind: "backup" })}>
+              {t(...copy.backUpEfiDetail)}
+            </button>
           </div>
           {hint(t(...copy.filesAreHeldAsASnapshot))}
           <div className="tabs">
@@ -709,103 +792,59 @@ export function App() {
               >
                 {findings(r.issues)}
               </Section>
-              <Section title="ocvalidate">
+              <Section
+                title="ocvalidate"
+                tools={<small>OpenCore {r.version ?? unknown}</small>}
+              >
+                <p>
+                  {r.version
+                    ? t(
+                        "Only the matching verified validator is used. A pass cannot guarantee boot.",
+                        "Используется только проверенный валидатор соответствующей версии. Успешный результат не гарантирует загрузку.",
+                      )
+                    : msg("version")}
+                </p>
                 {status(result?.[0])}
                 <pre>{result?.[1]}</pre>
               </Section>
             </>
           )}
           {tab === 1 && (
-            <>
-              <Section title={t(...copy.workingCopy)} tools={searchBox}>
-                <div className="buttons">
-                  <button
-                    disabled={!edits.length}
-                    onClick={() => {
-                      revert([...redo, edits.at(-1)!]);
-                      change(edits.slice(0, -1));
-                    }}
-                  >
-                    {t(...copy.undo)}
-                  </button>
-                  <button
-                    disabled={!redo.length}
-                    onClick={() => {
-                      change([...edits, redo.at(-1)!]);
-                      revert(redo.slice(0, -1));
-                    }}
-                  >
-                    {t(...copy.redo)}
-                  </button>
-                  <button
-                    disabled={!edits.length}
-                    onClick={() => run({ kind: "stage", edits: latest })}
-                  >
-                    {t(...copy.backUpAndStage)} · {latest.length}
-                  </button>
-                  {reveal("staging")}
-                </div>
-                {latest.map((x, i) => (
-                  <Row key={i} name={x.path.join("/")}>
-                    {
-                      r.entries.find(
-                        (e) => e[0].join("/") === x.path.join("/"),
-                      )?.[2]
-                    }{" "}
-                    → {x.value}
-                  </Row>
-                ))}
-                {stage && (
-                  <>
-                    <p>
-                      staging | {stage.id} · ocvalidate{" "}
-                      {status(stage.validation?.[0])}
-                    </p>
+            <PlistEditor
+              t={t}
+              review={r}
+              draft={draft}
+              edits={edits}
+              redo={redo}
+              preview={(next, history) =>
+                run({ kind: "preview", edits: next }, history)
+              }
+              stage={() =>
+                draft && run({ kind: "stage", edits, digest: draft.digest })
+              }
+              busy={!!busy}
+              reveal={reveal("staging")}
+              results={
+                stage && (
+                  <div className="confirmation">
+                    <p>staging | {stage.id}</p>
+                    {stage.backup && <Row name={name(12)}>{stage.backup}</Row>}
+                    {stage.digest && (
+                      <Row name="SHA-256">
+                        <code>{stage.digest}</code>
+                      </Row>
+                    )}
+                    <Row name="ocvalidate">
+                      {stage.unavailable
+                        ? msg(stage.unavailable)
+                        : status(stage.validation?.[0])}
+                    </Row>
                     {findings(stage.issues)}
                     <pre>{stage.validation?.[1]}</pre>
-                  </>
-                )}
-                <p>{t(...copy.first200MatchesPrivateKeysAre)}</p>
-                {r.entries
-                  .filter(([path]) => matches(path.join("/")))
-                  .slice(0, 200)
-                  .map(([path, type, value]) => {
-                    const id = JSON.stringify(path),
-                      v =
-                        latest.find((x) => JSON.stringify(x.path) === id)
-                          ?.value ?? value;
-                    return (
-                      <Row
-                        key={id}
-                        name={
-                          <code>
-                            {path.join(" | ")} · {type}
-                          </code>
-                        }
-                      >
-                        {["integer", "bool", "string"].includes(type) ? (
-                          <input
-                            key={id + v}
-                            defaultValue={v}
-                            onBlur={(e) => {
-                              if (e.target.value !== v) {
-                                change([
-                                  ...edits,
-                                  { path, value: e.target.value },
-                                ]);
-                                revert([]);
-                                staged(undefined);
-                              }
-                            }}
-                          />
-                        ) : (
-                          value
-                        )}
-                      </Row>
-                    );
-                  })}
-              </Section>
-            </>
+                  </div>
+                )
+              }
+            />
           )}
           {tab > 1 && (
             <Section
@@ -1064,7 +1103,9 @@ export function App() {
               return (
                 <Section
                   key={d.id}
-                  title={d.id + " · " + M.size(d.bytes)}
+                  title={[d.model, d.id, M.size(d.bytes)]
+                    .filter(Boolean)
+                    .join(" · ")}
                   tools={
                     <small>
                       {d.format} · {d.smart || "diskutil"}
@@ -1141,48 +1182,23 @@ export function App() {
       break;
     case 12:
       body = (
-        <>
-          <div className="buttons">
-            {r ? (
-              <button onClick={() => run({ kind: "backup" })}>
-                {t(...copy.backUpEfiDetail)}
-              </button>
-            ) : (
-              pick
-            )}
-            {reveal("backups")}
-            {reveal("staging")}
-          </div>
-          {!r && !backups.length && (
-            <p className="hint">
-              {t(
-                "Open an EFI folder or ZIP to create your first verified backup.",
-                "Откройте папку EFI или ZIP, чтобы создать первую проверенную копию.",
-              )}
-            </p>
-          )}
-          <Section title={"SHA-256 · " + backups.length}>
-            <p>{t(...copy.restoreVerifiesTheManifestAndWrites)}</p>
-            {backups.map((id) => (
-              <Row
-                key={id}
-                name={
-                  <div>
-                    {new Date(Number(id.split("-")[0]) * 1000).toLocaleString()}
-                    <small>{id}</small>
-                  </div>
-                }
-              >
-                <button onClick={() => run({ kind: "verify", id })}>
-                  {t(...copy.verify)}
-                </button>
-                <button onClick={() => run({ kind: "restore", id })}>
-                  {t(...copy.restoreCopy)}
-                </button>
-              </Row>
-            ))}
-          </Section>
-        </>
+        <Backups
+          t={t}
+          ids={backups}
+          run={run}
+          busy={!!busy}
+          imported={!!r}
+          open={pick}
+          manifest={manifest}
+          comparison={comparison}
+          reveal={
+            <div className="buttons">
+              {reveal("backups")}
+              {reveal("staging")}
+              {reveal("reports")}
+            </div>
+          }
+        />
       );
       break;
     case 13:
@@ -1355,7 +1371,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">0.2.0-alpha.1</Row>
+            <Row name="evytools">0.2.0-alpha.2</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />
@@ -1491,6 +1507,11 @@ export function App() {
                 "zip",
                 "backup",
                 "restore",
+                "exportBackup",
+                "snapshot",
+                "compareBackups",
+                "partition",
+                "stage",
                 "compare",
               ].includes(busy) && (
                 <button onClick={() => invoke("cancel")}>

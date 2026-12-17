@@ -114,7 +114,7 @@ impl Storage {
     }
     pub fn history(&self) -> Result<Vec<(u64, String, String)>> {
         let conn = self.connect()?;
-        let mut stmt=conn.prepare("SELECT stamp,kind,body FROM entries WHERE kind IN ('scan','efi','backup','restore') ORDER BY id DESC LIMIT 50")?;
+        let mut stmt=conn.prepare("SELECT stamp,kind,body FROM entries WHERE kind IN ('scan','efi','backup','restore','stage') ORDER BY id DESC LIMIT 50")?;
         Ok(stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
             .collect::<Result<Vec<_>, _>>()?)

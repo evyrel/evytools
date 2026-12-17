@@ -59,6 +59,7 @@ export function Events({
     scan: t("Hardware scan", "Сканирование"),
     efi: t("Imported EFI", "Импорт EFI"),
     backup: t("Backup saved", "Создана копия"),
+    stage: t("Working copy saved", "Рабочая копия создана"),
     restore: t("Restored copy", "Восстановлена копия"),
   };
   return (
@@ -153,40 +154,92 @@ export function Volumes({
   machine,
   t,
   open,
+  select,
+  busy,
+  advanced,
 }: {
   machine?: M.Machine;
   t: T;
   open: () => void;
+  select: (
+    disk: NonNullable<M.Machine["disks"]>[number],
+    finder: boolean,
+  ) => void;
+  busy: boolean;
+  advanced: boolean;
 }) {
   const partitions = machine?.disks?.filter((d) => d.format === "EFI");
   return (
     <Section
       title={t("EFI partitions", "Разделы EFI")}
       tools={
-        <button onClick={open} className="link">
-          {t("Disk map", "Карта дисков")} <I.CaretRight />
+        <button className="link" onClick={open}>
+          {t("Disk map", "Карта дисков")}
+          <I.CaretRight />
         </button>
       }
     >
+      <p>
+        {t(
+          "Identify the disk by its model and size. Import a mounted partition or select an extracted folder below.",
+          "Сверьте модель и размер диска. Импортируйте подключённый раздел или выберите готовую папку ниже.",
+        )}
+      </p>
       {partitions?.length ? (
-        partitions.map((d) => (
-          <Row
-            name={
-              <>
-                <I.HardDrive weight="fill" />
-                {d.parent} | {d.id}
-              </>
-            }
-            key={d.id}
-          >
-            {M.size(d.bytes)}
-            <small>
-              {d.mounted
-                ? t("Mounted", "Подключён")
-                : t("Unmounted", "Не подключён")}
-            </small>
-          </Row>
-        ))
+        partitions.map((d) => {
+          const parent = machine?.disks?.find((x) => x.id === d.parent);
+          const available = d.mounted && !!d.uuid && !!d.mount;
+          return (
+            <Row
+              key={d.id}
+              name={
+                <>
+                  <I.HardDrive size={24} weight="fill" />
+                  <div>
+                    <b>{parent?.model || d.parent}</b>
+                    <small>
+                      {[
+                        d.parent,
+                        M.size(parent?.bytes),
+                        parent?.external == null
+                          ? ""
+                          : parent.external
+                            ? t("External", "Внешний")
+                            : t("Internal", "Внутренний"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                    {advanced && (
+                      <small>
+                        {d.uuid} {d.mount}
+                      </small>
+                    )}
+                  </div>
+                </>
+              }
+            >
+              <div>
+                {d.id} · {M.size(d.bytes)} {d.fs && " · " + d.fs}
+                <small>
+                  {d.mounted
+                    ? t("Mounted", "Подключён")
+                    : t("Unmounted", "Не подключён")}
+                </small>
+              </div>
+              {available && (
+                <>
+                  <button disabled={busy} onClick={() => select(d, true)}>
+                    Finder
+                  </button>
+                  <button disabled={busy} onClick={() => select(d, false)}>
+                    {t("Import", "Импорт")}
+                  </button>
+                </>
+              )}
+            </Row>
+          );
+        })
       ) : (
         <p>{partitions ? t(...copy.noEntries) : t(...copy.notChecked)}</p>
       )}

@@ -1147,3 +1147,84 @@ nav .indicator path {
   white-space: normal;
   text-align: left;
 }
+.plist-editor,
+.confirmation,
+.change-list {
+  margin-top: 16px;
+}
+.plist-editor .crumbs,
+.backup-form,
+.add-value {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crumbs button,
+.plist-row button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.crumbs button {
+  padding: 6px 10px;
+}
+.crumbs button:last-child {
+  margin-left: auto;
+}
+.plist-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(96px, 0.58fr) minmax(
+      140px,
+      1.35fr
+    ) 32px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.plist-row .link {
+  justify-content: flex-start;
+  font-size: 14px;
+  padding-inline: 0;
+}
+.plist-row small {
+  font-weight: 600;
+}
+.plist-row textarea {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  background: #0002;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+  resize: vertical;
+  padding: 7px 10px;
+  color: inherit;
+}
+.plist-row textarea:focus {
+  border-color: var(--accent);
+}
+.add-value,
+.crumbs {
+  margin-block: 8px;
+}
+.backup-form input,
+.add-value input {
+  flex: 1;
+  min-width: 110px;
+}
+.confirmation,
+.change-list {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.page-12 .buttons,
+.page-1 .buttons,
+.page-12 .heading {
+  flex-wrap: wrap;
+}
+.page-12 details {
+  margin-bottom: 8px;
+}
+.page-12 .panel > .buttons {
+  margin-block: 12px;
+}

@@ -77,22 +77,28 @@ fn archives() -> Result<()> {
     Ok(())
 }
 #[tokio::test]
-#[ignore = "requires verified OpenCore 1.0.8 distribution"]
+#[ignore = "requires pinned OpenCore distributions"]
 async fn official() -> Result<()> {
     let base = std::path::PathBuf::from(std::env::var("EVY_HOME")?);
     let s = Storage::open(base.parent().unwrap())?;
     let folder = tempfile::tempdir()?;
     let path = folder.path().canonicalize()?;
     fs::create_dir(path.join("OC"))?;
-    let dist = base.join("dependencies/opencore");
-    fs::copy(dist.join("Docs/Sample.plist"), path.join("OC/config.plist"))?;
-    fs::copy(
-        dist.join("X64/EFI/OC/OpenCore.efi"),
-        path.join("OC/OpenCore.efi"),
-    )?;
-    let t = Tree::load(&path, &AtomicBool::new(false))?;
-    let (pass, out) = t.validate(&s).await?;
-    assert!(pass, "{out}");
+    for v in ["1.0.5", "1.0.6", "1.0.7", "1.0.8"] {
+        let dist = base
+            .join("dependencies/opencore")
+            .join(if v == "1.0.8" { "" } else { v });
+        fs::copy(dist.join("Docs/Sample.plist"), path.join("OC/config.plist"))?;
+        fs::copy(
+            dist.join("X64/EFI/OC/OpenCore.efi"),
+            path.join("OC/OpenCore.efi"),
+        )?;
+        let t = Tree::load(&path, &AtomicBool::new(false))?;
+        let (pass, out) = t.validate(&s).await?;
+        assert_eq!(t.review().version.as_deref(), Some(v));
+        assert!(pass, "{out}");
+        println!("verified OpenCore {v}");
+    }
     Ok(())
 }
 #[tokio::test]
@@ -157,4 +163,136 @@ fn storage_refuses_a_future_schema_and_a_substituted_directory() -> Result<()> {
     assert!(store.save("settings", "invalid").is_err());
     assert!(!root.join("evytools/data").exists());
     Ok(())
+}
+
+#[test]
+fn preview_edit_and_reopen() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().canonicalize()?;
+    let store = Storage::open(&root)?;
+    let folder = root.join("fixture");
+    fs::create_dir_all(folder.join("OC"))?;
+    let path = folder.join("OC/config.plist");
+    let stop = AtomicBool::new(false);
+    for binary in [false, true] {
+        let mut dict = plist::Dictionary::new();
+        dict.insert("PlatformInfo".into(), "hidden".into());
+        dict.insert("Case/Key".into(), plist::Value::String("unchanged".into()));
+        dict.insert(
+            "Items".into(),
+            plist::Value::Array(vec![false.into(), true.into()]),
+        );
+        let v = plist::Value::Dictionary(dict);
+        if binary {
+            v.to_file_binary(&path)?
+        } else {
+            v.to_file_xml(&path)?
+        }
+        let source = fs::read(&path)?;
+        let mut tree = Tree::load(&folder, &stop)?;
+        let edits: Vec<Edit> = serde_json::from_str(
+            r#"[
+            {"path":["Items","0"],"op":"remove","value":""},
+            {"path":["Items","1"],"op":"add","kind":"dictionary","value":""},
+            {"path":["Items","1","Bytes"],"op":"add","kind":"data","value":"FE 01"},
+            {"path":["Items","1","Bytes"],"value":"0a FF"},
+            {"path":["Ratio"],"op":"add","kind":"real","value":"3.25"},
+            {"path":["Time"],"op":"add","kind":"date","value":"2026-12-17T00:00:00Z"},
+            {"path":["List"],"op":"add","kind":"array","value":""},
+            {"path":["List","0"],"op":"add","kind":"integer","value":"18446744073709551615"}
+        ]"#,
+        )?;
+        let (review, bytes) = tree.preview(&edits)?;
+        assert_eq!(review.changes[3], ("FE01".into(), "0AFF".into()));
+        assert!(!serde_json::to_string(&review)?.contains("hidden"));
+        assert_eq!(bytes.starts_with(b"bplist"), binary);
+        assert_eq!(
+            tree.review().files["OC/config.plist"],
+            evy_core::hash(&source)
+        );
+        tree.edit(&edits)?;
+        let m = tree.save(&store, false, "edit", &stop)?;
+        assert_eq!(m.files["OC/config.plist"], review.digest);
+        let copy =
+            plist::Value::from_file(store.dir("staging")?.join(m.id).join("EFI/OC/config.plist"))?;
+        let d = copy.as_dictionary().unwrap();
+        assert_eq!(d["Case/Key"].as_string(), Some("unchanged"));
+        assert_eq!(d["PlatformInfo"].as_string(), Some("hidden"));
+        assert_eq!(d["Ratio"].as_real(), Some(3.25));
+        assert_eq!(d["Items"].as_array().unwrap()[0].as_boolean(), Some(true));
+        assert!(d["Time"].as_date().is_some());
+        assert_eq!(fs::read(&path)?, source);
+        for invalid in [
+            r#"{"path":["PlatformInfo"],"value":"changed"}"#,
+            r#"{"path":["Items"],"op":"remove","value":""}"#,
+            r#"{"path":["Ratio"],"value":"NaN"}"#,
+            r#"{"path":["Items","1","Bytes"],"value":"0xF"}"#,
+            r#"{"path":["Time"],"value":"yesterday"}"#,
+            r#"{"path":["Ratio"],"op":"add","kind":"string","value":"bad"}"#,
+            r#"{"path":["Items","8"],"op":"add","kind":"string","value":"bad"}"#,
+            r#"{"path":[],"op":"remove","value":""}"#,
+        ] {
+            assert!(tree.edit(&[serde_json::from_str(invalid)?]).is_err());
+            assert_eq!(tree.review().files["OC/config.plist"], review.digest);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn checked_export_and_comparison() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().canonicalize()?;
+    let store = Storage::open(&root)?;
+    let folder = root.join("fixture");
+    fs::create_dir_all(folder.join("OC/Empty"))?;
+    let stop = AtomicBool::new(false);
+    let path = folder.join("OC/test.txt");
+    fs::write(&path, "A")?;
+    let tree = Tree::load(&folder, &stop)?;
+    let backup = tree.save_labeled(&store, true, "manual", ("First", "Test"), &stop)?;
+    let (verified, copy) = Tree::verified(&store, &backup.id, &stop)?;
+    assert_eq!(backup, verified);
+    assert_eq!(copy.source, tree.source);
+    fs::write(&path, "B")?;
+    let other = Tree::load(&folder, &stop)?;
+    assert_eq!(tree.diff(&other)["OC/test.txt"], "~");
+    let zip = Tree::export_verified(&store, &backup.id, &stop)?;
+    assert!(
+        tree.diff(&Tree::load(&store.dir("reports")?.join(zip), &stop)?)
+            .is_empty()
+    );
+    assert!(Tree::export_verified(&store, "../", &stop).is_err());
+    assert!(Tree::export_verified(&store, &backup.id, &AtomicBool::new(true)).is_err());
+    fs::write(
+        store
+            .dir("backups/efi")?
+            .join(&backup.id)
+            .join("manifest.json"),
+        b"{}",
+    )?;
+    assert!(Tree::export_verified(&store, &backup.id, &stop).is_err());
+    Ok(())
+}
+
+#[test]
+fn reject_changed_mount() {
+    use evy_core::system::{Disk, verified_mount};
+    let uuid = "00000000-0000-0000-0000-000000000000";
+    let disks = [Disk {
+        id: "disk0s1".into(),
+        parent: "disk0".into(),
+        uuid: uuid.into(),
+        format: "EFI".into(),
+        mounted: true,
+        mount: "/".into(),
+        ..Default::default()
+    }];
+    for (id, parent) in [
+        ("disk1s1", "disk0"),
+        ("disk0s1", "disk1"),
+        ("disk0s1", "disk0"),
+    ] {
+        assert!(verified_mount(&disks, id, parent, uuid).is_err());
+    }
 }

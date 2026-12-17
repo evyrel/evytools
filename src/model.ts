@@ -43,6 +43,7 @@ export const machine = z.object({
         mounted: bool,
         mount: str.optional(),
         uuid: str,
+        model: str.default(""),
         smart: str,
         external: bool.nullable(),
         free: num.nullable(),
@@ -60,12 +61,39 @@ export const candidate = z.object({
   id: str,
   issues,
   validation: validation.nullable(),
+  unavailable: str.nullish(),
+  backup: str.optional(),
+  digest: str.optional(),
 });
+const entries = z.array(z.tuple([z.array(str), str, str]));
+export const preview = z.object({
+  entries,
+  containers: entries,
+  digest: str,
+  changes: z.array(z.tuple([str, str])),
+  truncated: bool,
+});
+export type Preview = z.infer<typeof preview>;
+export const manifest = z.object({
+  id: str,
+  stamp: num,
+  source: str,
+  version: str.nullable(),
+  reason: str,
+  name: str,
+  comment: str,
+  files: dictionary,
+  dirs: z.array(str),
+  verified: z.literal(true),
+});
+export type Manifest = z.infer<typeof manifest>;
 export const review = z.object({
   version: str.nullable(),
   files: dictionary,
   issues,
-  entries: z.array(z.tuple([z.array(str), str, str])),
+  entries,
+  containers: entries.default([]),
+  truncated: bool.default(false),
   kexts: z.array(
     z.object({
       name: str,
@@ -95,7 +123,12 @@ export const trace = z.object({
 export type Machine = z.infer<typeof machine>;
 export type Review = z.infer<typeof review>;
 export type Log = z.infer<typeof trace>;
-export type Edit = { path: string[]; value: string };
+export type Edit = {
+  path: string[];
+  value: string;
+  op?: "add" | "remove";
+  kind?: string;
+};
 export const size = (n?: number | null) => {
   if (n == null || !Number.isFinite(n)) return "-";
   const i = Math.min(4, Math.floor(Math.log2(Math.max(1, n)) / 10));
