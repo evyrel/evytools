@@ -118,6 +118,43 @@ async fn native_sources() -> Result<()> {
             .as_array()
             .is_some_and(|ticks| ticks.len() == 4)
     );
+    assert!(sample["memory"]["used"].as_u64().is_some_and(|n| n > 0));
+    assert!(data["power"]["sleep"].is_number());
     println!("hardware and monitor elapsed {:?}", now.elapsed());
+    Ok(())
+}
+
+#[test]
+fn bounded_large_log_keeps_total_and_counts_late_errors() {
+    let mut data = b"00:100 OC: Checking OC/Kexts/VirtualSMC.kext\n".repeat(100_000);
+    data.extend_from_slice(b"ACPI timeout\n");
+    let trace = evy_core::trace::parse(&data);
+    assert_eq!(trace.total, 100_001);
+    assert_eq!(trace.lines.len(), 10_000);
+    assert_eq!(
+        trace.lines[0].2,
+        "00:100 OC: Checking OC/Kexts/VirtualSMC.kext"
+    );
+    assert_eq!(trace.repeats["acpi | timeout"], 1);
+}
+
+#[test]
+fn storage_refuses_a_future_schema_and_a_substituted_directory() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path().canonicalize()?;
+    let store = Storage::open(&root)?;
+    let db = store.dir("data/database")?.join("evytools.sqlite");
+    let conn = rusqlite::Connection::open(db)?;
+    conn.pragma_update(None, "user_version", 99)?;
+    assert!(Storage::open(&root).is_err());
+    assert_eq!(
+        conn.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))?,
+        99
+    );
+    drop(conn);
+    fs::rename(root.join("evytools"), root.join("old"))?;
+    fs::create_dir(root.join("evytools"))?;
+    assert!(store.save("settings", "invalid").is_err());
+    assert!(!root.join("evytools/data").exists());
     Ok(())
 }

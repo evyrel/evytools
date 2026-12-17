@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/branding/icon.svg" width="128" height="128" alt="">
+  <img src="docs/assets/branding/icon.png" width="128" height="128" alt="">
 </p>
 <h1 align="center">evytools</h1>
 <p align="center">
@@ -8,13 +8,21 @@
 </p>
 <p align="center">
   <a href="#english">english</a> · <a href="#русский">русский</a> ·
-  <a href="https://github.com/evyrel/evytools/releases">download / скачать</a> ·
+  <a href="https://github.com/evyrel/evytools/releases">download | скачать</a> ·
   <a href="changelog.md">changelog</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/overview.webp" width="960" alt="evytools overview | обзор evytools">
+</p>
+<p align="center">
+  <a href="docs/screenshots.md">interface | интерфейс</a> ·
+  <a href="docs/roadmap.md">roadmap | планы</a>
 </p>
 
 ## english
 
-**0.1.1 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.2.0-alpha.1 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
 
 ### installation and requirements
 
@@ -26,13 +34,13 @@ the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.3. earlier
 
 ### interface
 
-the overview places the score beside the number of completed checks. select the ring to see the evidence. the side panel shows the boot environment, live CPU load, free memory pages and recent local events. CPU load appears after two samples. a dash means a reading is unavailable.
+the ring shows completed checks until all required results are available. select it to inspect the evidence. the side panel shows boot information, CPU load, estimated RAM use in GiB and recent events. CPU load appears after two samples. a dash means a reading is unavailable.
 
-press **⌘K** to find a tool or an offline guide. use the sidebar to switch between the hardware overview, disk layout, EFI inspector and boot logs. settings control language, motion, sidebar size and scan history. advanced mode reveals raw fields, disk identifiers and reported mount paths. turn off transparency and motion in settings if needed.
+open help to revisit the first-launch introduction. use the appearance settings for larger text, compact rows or darker glass. press **⌘K** to find a tool or an offline guide. use the sidebar to switch between the hardware overview, disk layout, EFI inspector and boot logs. settings control language, motion, sidebar size and scan history. advanced mode reveals raw fields, disk identifiers and reported mount paths. turn off transparency and motion in settings if needed.
 
 ### features and usage
 
-- **system.** run a scan to check CPU, memory, graphics, audio, USB, PCI, network and disks. the score counts successful checks among completed ones. read the coverage beside it. unknown checks are excluded.
+- **system.** run a scan to check CPU, memory, graphics, audio, USB, PCI, network and disks. open an EFI snapshot for boot checks. the score gives each applicable check equal weight. network, sleep and updates have separate pages. sleep displays power settings, active assertions and matching events from an imported log.
 - **EFI.** open a folder containing OC or BOOT, or import a ZIP. expand a folder in the SHA-256 tab, select a file to inspect its hash and review XML or binary plists. review missing paths, kext dependencies, load order and AML checksums. reopen the snapshot after external edits.
 - **configuration.** edit a string, integer or boolean. review the changes and undo individual edits. staging creates a backup and writes a separate candidate. optional `ocvalidate` requires the matching OpenCore 1.0.8 x64 release. run `bash scripts/validator.sh` in the development environment to install it in the default store.
 - **recovery.** create a backup, verify the manifest and choose *restore copy*. inspect the new EFI in `staging`. successful validation cannot guarantee a bootable system.
@@ -68,48 +76,48 @@ open "$CARGO_TARGET_DIR/release/bundle/macos/evytools.app"
 
 ### roadmap and license
 
-next steps include more validator versions, USB mapping, iasl integration and independent recovery tests. see the [changelog](changelog.md).
+the [roadmap](docs/roadmap.md) tracks remaining work on validation, monitoring and recovery. see the [changelog](changelog.md).
 
 by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices](resources/notices.txt)
 
 ## русский
 
-**Предварительная версия 0.1.1 для Intel.** В evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. Приложение читает импортированную EFI и сохраняет правки в отдельной папке. Оно не монтирует разделы и не меняет прошивку.
+**предварительная версия 0.2.0-alpha.1 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
 
 ### установка и требования
 
-1. Скачайте `evytools-x86_64.dmg` и `sha256sums.txt` со [страницы релизов](https://github.com/evyrel/evytools/releases). В папке загрузки выполните `shasum -a 256 -c sha256sums.txt` и проверьте, что команда вернула `OK`.
-2. Откройте образ, скопируйте `evytools.app` в «Программы» и запустите приложение. У сборки нет подписи Developer ID и нотарификации. Если macOS блокирует запуск, [соберите приложение из исходников](#разработка), оставив системную защиту включённой.
-3. Подключите том DATA или выберите родительскую папку для локальных данных. По умолчанию используется `/Volumes/DATA/evytools`. При смене папки приложение открывает отдельное хранилище. История остаётся на прежнем месте.
+1. скачайте `evytools-x86_64.dmg` и `sha256sums.txt` со [страницы релизов](https://github.com/evyrel/evytools/releases). в папке загрузки выполните `shasum -a 256 -c sha256sums.txt` и проверьте, что команда вернула `OK`.
+2. откройте образ, скопируйте `evytools.app` в «программы» и запустите приложение. у сборки нет подписи Developer ID и нотарификации. если macOS блокирует запуск, [соберите приложение из исходников](#разработка), оставив системную защиту включённой.
+3. подключите том DATA или выберите родительскую папку для локальных данных. по умолчанию используется `/Volumes/DATA/evytools`. при смене папки приложение открывает отдельное хранилище. история остаётся на прежнем месте.
 
-Целевая версия macOS для сборки x86_64 - 12. Проверено на Intel с macOS 15.8.3. Более ранние версии и процессоры AMD требуют отдельной проверки.
+целевая версия macOS для сборки x86_64 - 12. проверено на Intel с macOS 15.8.3. более ранние версии и процессоры AMD требуют отдельной проверки.
 
 ### интерфейс
 
-В обзоре рядом с оценкой указано количество выполненных проверок. Нажмите на кольцо, чтобы изучить результаты. Справа находятся сведения о загрузчике, загрузка процессора, объём свободных страниц памяти и последние события. Для расчёта загрузки процессора нужны два замера. Дефис означает отсутствие данных.
+кольцо показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на кольцо, чтобы изучить их. справа показаны загрузчик, загрузка CPU, оценка занятой RAM в GiB и последние события. для расчёта загрузки CPU нужны два замера. дефис означает отсутствие данных.
 
-Нажмите **⌘K** для поиска инструментов и справки. В боковом меню доступны обзор оборудования, структура дисков, проверка EFI и журналы загрузки. В настройках можно сменить язык, настроить анимацию, ширину меню и историю сканирования. Расширенный режим показывает имена полей, идентификаторы дисков и доступные точки монтирования. Анимацию и прозрачность можно отключить.
+в справке можно заново открыть знакомство с приложением. в настройках оформления доступны увеличенный текст, компактные строки и затемнение стекла. нажмите **⌘K** для поиска инструментов и справки. в боковом меню доступны обзор оборудования, структура дисков, проверка EFI и журналы загрузки. в настройках можно сменить язык, настроить анимацию, ширину меню и историю сканирования. расширенный режим показывает имена полей, идентификаторы дисков и доступные точки монтирования. анимацию и прозрачность можно отключить.
 
 ### возможности и работа с данными
 
-- **Система.** Запустите сканирование для проверки процессора, памяти, графики, звука, USB, PCI, сети и дисков. Оценка показывает долю успешных проверок среди выполненных. Рядом указано их количество. Неизвестные результаты исключены из расчёта.
-- **EFI.** Откройте папку с OC или BOOT либо импортируйте ZIP. Раскройте папку на вкладке SHA-256, выберите файл для просмотра хеша и проверьте XML или бинарный plist. Обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. После внешних правок откройте снимок заново.
-- **Конфигурация.** Измените строку, целое или логическое значение. Проверьте список правок и отмените лишние. Перед записью рабочей копии приложение создаст резервную. Утилита `ocvalidate` доступна для соответствующей сборки OpenCore 1.0.8 x64 release. Для установки в стандартное хранилище выполните `bash scripts/validator.sh` в окружении разработки.
-- **Восстановление.** Создайте резервную копию, проверьте манифест и выберите «Восстановить копию». Изучите новую EFI в папке `staging`. Успешная проверка не гарантирует загрузку.
-- **Загрузка.** Откройте два журнала, отфильтруйте повторяющиеся ошибки и сравните первые различающиеся строки. Выберите строку, чтобы прочитать пояснение. Проверьте соседние события перед выводом о причине сбоя.
+- **система.** запустите сканирование для проверки процессора, памяти, графики, звука, USB, PCI, сети и дисков. откройте снимок EFI для проверки загрузчика. у всех применимых проверок одинаковый вес. сеть, сон и обновления вынесены в отдельные разделы. в разделе сна доступны параметры питания, блокировки сна и события из открытого журнала.
+- **EFI.** откройте папку с OC или BOOT либо импортируйте ZIP. раскройте папку на вкладке SHA-256, выберите файл для просмотра хеша и проверьте XML или бинарный plist. обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. после внешних правок откройте снимок заново.
+- **конфигурация.** измените строку, целое или логическое значение. проверьте список правок и отмените лишние. перед записью рабочей копии приложение создаст резервную. утилита `ocvalidate` доступна для соответствующей сборки OpenCore 1.0.8 x64 release. для установки в стандартное хранилище выполните `bash scripts/validator.sh` в окружении разработки.
+- **восстановление.** создайте резервную копию, проверьте манифест и выберите «восстановить копию». изучите новую EFI в папке `staging`. успешная проверка не гарантирует загрузку.
+- **загрузка.** откройте два журнала, отфильтруйте повторяющиеся ошибки и сравните первые различающиеся строки. выберите строку, чтобы прочитать пояснение. проверьте соседние события перед выводом о причине сбоя.
 
 ### архитектура и приватность
 
-Интерфейс на React и TypeScript обращается к ядру на Rust через Tauri. Ядро читает sysctl, system_profiler, diskutil и отдельные поля NVRAM. В SQLite хранятся настройки, история и сведения о копиях. [Устройство и ограничения](docs/architecture.md)
+интерфейс на React и TypeScript обращается к ядру на Rust через Tauri. ядро читает sysctl, system_profiler, diskutil и отдельные поля NVRAM. в SQLite хранятся настройки, история и сведения о копиях. [устройство и ограничения](docs/architecture.md)
 
-Приложение обращается к GitHub при ручной проверке релизов. Сводки TXT остаются на компьютере. В копиях и журналах встречаются идентификаторы. Проверьте их перед публикацией.
+приложение обращается к GitHub при ручной проверке релизов. сводки TXT остаются на компьютере. в копиях и журналах встречаются идентификаторы. проверьте их перед публикацией.
 
 ### разработка
 
-Установите Xcode Command Line Tools, Node 24, стабильный Rust, rustfmt и clippy. Клонируйте проект в каталог `workspace` внутри `evytools`. Из корня репозитория в отдельном терминале выполните [команды сборки и запуска](#development). При использовании rustup после подключения окружения выполните `rustup default stable` и `rustup component add rustfmt clippy` для изолированной установки.
+установите Xcode Command Line Tools, Node 24, стабильный Rust, rustfmt и clippy. клонируйте проект в каталог `workspace` внутри `evytools`. из корня репозитория в отдельном терминале выполните [команды сборки и запуска](#development). при использовании rustup после подключения окружения выполните `rustup default stable` и `rustup component add rustfmt clippy` для изолированной установки.
 
 ### планы и лицензия
 
-В планах поддержка других версий валидатора, карты USB, интеграция iasl и проверка независимого восстановления. [История изменений](changelog.md).
+ближайшие задачи по проверкам, мониторингу и восстановлению собраны в [плане разработки](docs/roadmap.md). [история изменений](changelog.md).
 
-Автор [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [лицензии зависимостей](resources/notices.txt)
+автор [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [лицензии зависимостей](resources/notices.txt)

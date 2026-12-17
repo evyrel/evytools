@@ -9,11 +9,18 @@ export const prefs = z.object({
   motion: bool,
   compact: bool,
   history: bool,
-  interval: num,
+  dense: bool.default(false),
+  large: bool.default(false),
+  dim: bool.default(false),
+  interval: z
+    .union([z.literal(2), z.literal(5), z.literal(10), z.literal(30)])
+    .catch(5),
 });
 export type Prefs = z.infer<typeof prefs>;
 export const start = z.object({
   prefs: prefs.nullable(),
+  fresh: bool.default(false),
+  page: num.int().min(0).max(18).catch(0),
   path: str,
   backups: z.array(str),
 });
@@ -43,6 +50,7 @@ export const machine = z.object({
       }),
     )
     .nullable(),
+  power: z.record(str, num).default({}),
   groups: z.record(str, z.array(dictionary)),
   nvram: dictionary.nullable(),
 });
@@ -73,8 +81,9 @@ export const review = z.object({
 });
 export const sample = z.object({
   ticks: z.array(num),
-  free: num.nullable(),
-  swap: str,
+  memory: z.record(str, num),
+  pressure: num.nullable(),
+  swap: num.nullable(),
   uptime: num.nullable(),
   available: num.nullable(),
 });
@@ -97,7 +106,14 @@ export const size = (n?: number | null) => {
   );
 };
 export function diagnose(m?: Machine, r?: Review) {
-  const tests: [string, boolean | undefined, string][] = [
+  const config =
+    r &&
+    !!r.files["OC/config.plist"] &&
+    !r.issues.some(([k]) =>
+      ["dictionary", "array", "enabled", "path", "plist"].includes(k),
+    );
+  const optional = config ? null : undefined;
+  const tests: [string, boolean | undefined | null, string][] = [
     [
       "architecture",
       m?.arch ? m.arch === "x86_64" : undefined,
@@ -119,40 +135,43 @@ export function diagnose(m?: Machine, r?: Review) {
       r ? !!r.files["OC/OpenCore.efi"] : undefined,
       "OC/OpenCore.efi",
     ],
-    [
-      "config.plist",
-      r
-        ? !!r.files["OC/config.plist"] &&
-          !r.issues.some(([k]) =>
-            ["dictionary", "array", "enabled", "path", "plist"].includes(k),
-          )
-        : undefined,
-      "plist",
-    ],
-    ["ACPI", r?.acpi.length ? r.acpi.every((a) => a[3]) : undefined, "AML"],
+    ["config.plist", config, "OC/config.plist"],
+    ["ACPI", r?.acpi.length ? r.acpi.every((a) => a[3]) : optional, "OC/ACPI"],
     [
       "kext",
-      r?.kexts.length
-        ? !r.issues.some(
-            ([k, s]) =>
-              k === "dependency" || k === "duplicate" || s.includes(".kext"),
-          )
-        : undefined,
+      r?.issues.some(
+        ([k, path]) =>
+          ["dependency", "unlisted"].includes(k) || path.includes(".kext"),
+      )
+        ? false
+        : r?.kexts.length
+          ? true
+          : optional,
       "Info.plist",
     ],
     [
       "OC/Add",
-      r?.entries.length ? !r.issues.some(([k]) => k === "missing") : undefined,
+      r && (config || r.entries.length)
+        ? !r.issues.some(([k]) => ["missing", "duplicate"].includes(k))
+        : undefined,
       "config.plist",
     ],
   ];
-  const known = tests.filter((t) => t[1] !== undefined);
+  const known = tests.filter((t) => typeof t[1] === "boolean");
+  const applicable = tests.filter(([, b]) => b !== null).length;
+  const pending = applicable - known.length;
   const failed = known.filter((t) => !t[1]).length;
   return {
     tests,
     known: known.length,
     failed,
-    score: known.length ? Math.round(100 * (1 - failed / known.length)) : null,
+    applicable,
+    pending,
+    passed: known.length - failed,
+    score:
+      pending === 0 && applicable > 0
+        ? Math.round((100 * (applicable - failed)) / applicable)
+        : null,
   };
 }
 export function firstDifference(a: Log, b: Log) {
@@ -161,4 +180,15 @@ export function firstDifference(a: Log, b: Log) {
   for (let i = 0; i < n; i++)
     if (clean(a.lines[i]?.[2] ?? "") !== clean(b.lines[i]?.[2] ?? "")) return i;
   return -1;
+}
+
+export function memoryPair(used?: number, total?: number) {
+  if (used == null || !Number.isFinite(total) || !total || used > total)
+    return "-";
+  return (
+    (used / 2 ** 30).toFixed(1) +
+    " | " +
+    Number((total / 2 ** 30).toFixed(1)) +
+    " GiB"
+  );
 }

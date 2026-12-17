@@ -9,11 +9,17 @@ rusqlite keeps the bundled sqlite engine and synchronous transactions in the ind
 ## data flow
 
 - macOS collectors use fixed commands and argument lists. the display scanner reads system_profiler separately from audio, usb, pci, bluetooth and network groups. missing fields remain unknown.
-- diskutil plist output describes disks, containers, partitions and efi candidates. no active partition is inferred. the cpu monitor samples mach ticks while the overview or hardware page is visible. free ram means free pages. it excludes reclaimable pages.
+- diskutil plist output describes disks, containers, partitions and efi candidates. no active partition is inferred. the cpu monitor samples mach ticks while the overview or hardware page is visible. the RAM estimate sums anonymous, wired and compressor-resident pages from vm_stat. it does not reproduce activity monitor. free pages are separate. the graph keeps up to 60 CPU readings in the current view. pmset supplies a fixed list of numeric power fields. process names and assertion descriptions are discarded.
 - the efi importer accepts an extracted folder or a zip. a snapshot is limited to 256 mib, 64 mib per file and 8192 files. paths with traversal or links are rejected. config.plist must be smaller than 4 mib. the inspector checks eight section types, selected arrays, enabled paths, bundle dependencies, duplicates and aml lengths and checksums. review each finding against the target version.
 - the editor changes boolean, string and integer leaves on a separate copy. binary input remains binary. the efi backup contains the original files including private fields. keep backups local. the manifest includes file hashes, time, source path digest and reason. verification also checks the manifest digest in sqlite. recovery produces a new staging directory and checks its contents again.
 - boot analysis reads imports up to 32 mib, groups keyword matches and compares the first 10000 lines, truncated at 1024 bytes each. the first different line ignores leading timing fields. an error keyword alone cannot establish a cause.
 - local reports contain selected counts and rule codes. a manual version check contacts the public github releases endpoint for a fixed list of projects. machine data is never included.
+
+## diagnostic coverage
+
+the nine checks cover Intel architecture, the minimum macOS version, reported SMART status, boot fallback, OpenCore, config.plist structure, AML checksums, kext dependencies and referenced paths. a missing required measurement keeps the score pending. when a readable configuration contains no applicable AML or kext files, the corresponding file check is omitted. a missing referenced path remains a finding. optional temperature and GPU telemetry never enter the calculation.
+
+each applicable check has weight one. after all applicable checks finish, the score is 100 times the passed count divided by the applicable count, rounded to the nearest integer. three known results out of nine show progress only. one failure in nine gives 89. review the failed rows and the EFI findings. a complete score only covers these local rules and cannot establish bootability.
 
 ## boundaries
 
@@ -34,4 +40,4 @@ the native window uses the sidebar visual effect, a transparent title bar and th
 
 the system font stack lets macOS choose the optical size. page headings use 32 px at weight 700 and the health score uses 52 px with tabular figures. local Phosphor SVG modules are imported through src/icons.ts. no font files or icon downloads are required at runtime. reduced motion disables page transforms and transitions. transparency can be disabled in settings.
 
-the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep all recordings outside the repository.
+the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep raw captures outside the repository. only reviewed webp images with hardware and personal details hidden may be published.

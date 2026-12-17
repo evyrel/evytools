@@ -1,5 +1,15 @@
 # changelog
 
+## 0.2.0-alpha.1 · 2026-12-17 · preview
+
+- show diagnostic progress until all applicable checks have results
+- distinguish estimated RAM use from free pages and show pressure, swap and wired memory
+- add network, sleep and updates to the sidebar and restore the last page
+- revise english and russian labels, numeric units, system typography and glass surfaces
+- replace the product icon and refresh the interface gallery with masked captures
+
+вместо преждевременной оценки показан ход проверок. добавлены сведения о памяти, разделы сети, сна и обновлений. обновлены типографика, переводы и значок приложения.
+
 ## 0.1.1 · 2026-12-17 · preview
 
 ### added

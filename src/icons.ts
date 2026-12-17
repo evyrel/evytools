@@ -47,3 +47,6 @@ export { DatabaseIcon as Database } from "@phosphor-icons/react/dist/csr/Databas
 export { ShieldIcon as Shield } from "@phosphor-icons/react/dist/csr/Shield";
 export { FoldersIcon as Folders } from "@phosphor-icons/react/dist/csr/Folders";
 export { ArrowUpRightIcon as ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
+export { NetworkIcon as Network } from "@phosphor-icons/react/dist/csr/Network";
+export { MoonIcon as Moon } from "@phosphor-icons/react/dist/csr/Moon";
+export { CloudArrowDownIcon as CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";

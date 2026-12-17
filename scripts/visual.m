@@ -2,7 +2,7 @@
 #import <WebKit/WebKit.h>
 
 static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waiting) {
-    NSArray *pages = @[@"overview",@"efi",@"boot",@"kext",@"hardware",@"diagnostics",@"usb",@"audio",@"graphics",@"disks",@"acpi",@"nvram",@"backups",@"tools",@"help",@"settings"];
+    NSArray *pages = @[@"overview",@"diagnostics",@"efi",@"boot",@"kext",@"acpi",@"nvram",@"hardware",@"graphics",@"audio",@"network",@"usb",@"disks",@"sleep",@"backups",@"updates",@"tools",@"help",@"settings"];
     if (i == pages.count || retry > 240) {
         NSLog(@"visual audit stopped at %lu", (unsigned long)i);
         return;
@@ -10,9 +10,34 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
     NSString *script = waiting
         ? @"(() => {const c=document.querySelector('.content'); return !!c && getComputedStyle(c).opacity==='1' && !document.querySelector('[role=status]') && document.fonts.status==='loaded'})()"
         : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)i];
+    if (waiting && NSProcessInfo.processInfo.environment[@"EVY_REDACT"]) {
+        // Mask the live view before WebKit takes a snapshot. Review each image outside Git.
+        NSString *privacy =
+        @"(() => {if(!document.querySelector('.content'))return false;"
+        "if(!document.getElementById('capture-style')){"
+        "const style=document.createElement('style');style.id='capture-style';style.textContent=`"
+        "html{background:#222327!important}"
+        ":is(.specs b,.specs small:last-child,.quick .row>div,.rail .row>div,.event small,.event time,.footer span,"
+        ".page-1 .row>span,.page-1 .row>div,.page-4 .row>div,.page-4 section:first-of-type .row:first-child>span,"
+        ".page-4 summary,.page-6 summary,.page-7 summary,.page-8 summary,.page-16 summary,.port-list .panel span,"
+        ".feature-row div,.page-6 .row>div,.page-7 .row>div,.page-8 .row>div,.page-16 .row>div,"
+        ".page-9 .heading>*,.page-9 .row>*,.page-9 .bar,.page-11 .row>*,.page-12 .row>span,"
+        ".storage-path,.page-17 .row>div,.page-18 .row>div)"
+        "{position:relative;visibility:hidden;min-width:56px}"
+        "*:not(svg):not(path):not(rect):not(circle){text-shadow:none}"
+        ".storage-path{display:inline-block}.capture-mask::after{content:'';display:block;position:absolute;visibility:visible;left:0;top:50%;"
+        "transform:translateY(-50%);border-radius:5px;background:#92949b;width:min(100%,116px);height:10px}"
+        ".row>div.capture-mask::after{right:0;left:auto}"
+        ".specs small:last-child,.event time,.event small,.footer span,.notice,.page-9 .bar i{visibility:hidden!important}"
+        "`;document.head.appendChild(style)}"
+        "for(const e of document.querySelectorAll('.content :is(b,span,summary,div,h2,small)')){"
+        "if(getComputedStyle(e).visibility==='hidden'&&getComputedStyle(e.parentElement).visibility==='visible'&&e.offsetWidth&&e.offsetHeight)e.classList.add('capture-mask')}"
+        "return document.getElementById('capture-style').sheet.cssRules.length>3})()";
+        script = [NSString stringWithFormat:@"%@ && %@", privacy, script];
+    }
     [view evaluateJavaScript:script completionHandler:^(id ready, NSError *err) {
         if (err || ![ready boolValue] || !waiting) {
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (i == 0 && [ready boolValue] ? 5500 : (i == 4 ? 3200 : 700))*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (i == 0 && [ready boolValue] ? 5500 : (i == 7 ? 3200 : 700))*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 inspect(view,i,retry+1,waiting || (!err && [ready boolValue]));
             });
             return;

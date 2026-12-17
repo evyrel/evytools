@@ -38,6 +38,12 @@ struct Preferences {
     glass: bool,
     interval: u8,
     history: bool,
+    #[serde(default)]
+    dense: bool,
+    #[serde(default)]
+    large: bool,
+    #[serde(default)]
+    dim: bool,
 }
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
@@ -45,6 +51,7 @@ enum Action {
     Start,
     Storage,
     Settings { prefs: Preferences },
+    Page { index: u8 },
     Scan { full: bool },
     History,
     Folder,
@@ -174,15 +181,33 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
             motion: false,
             glass: true,
             history: false,
+            dense: false,
+            large: false,
+            dim: false,
             interval: 2,
         })
     } else {
         prefs
     };
+    let page = if cfg!(feature = "visual-qa") {
+        0
+    } else {
+        storage
+            .last("page")
+            .map_err(error)?
+            .and_then(|s| s.parse::<u8>().ok())
+            .filter(|i| *i < 19)
+            .unwrap_or(0)
+    };
+    let fresh = prefs.is_none()
+        && storage.last("page").map_err(error)?.is_none()
+        && storage.last("scan").map_err(error)?.is_none();
     let backups = Tree::list(&storage).map_err(error)?;
     s.storage = Some(storage);
     s.tree = None;
-    Ok(json!({"prefs":prefs,"backups":backups,"path":base.join("evytools")}))
+    Ok(
+        json!({"fresh":fresh,"page":page,"prefs":prefs,"backups":backups,"path":base.join("evytools")}),
+    )
 }
 async fn load(path: PathBuf, stop: Arc<AtomicBool>) -> Result<Tree, String> {
     tokio::task::spawn_blocking(move || Tree::load(&path, &stop))
@@ -206,6 +231,9 @@ async fn run(
     let stop = state.stop.clone();
     match action {
         Action::Settings { prefs } => {
+            if !matches!(prefs.interval, 2 | 5 | 10 | 30) {
+                return Err("settings".into());
+            }
             store
                 .save("settings", &json!(prefs).to_string())
                 .map_err(error)?;
@@ -222,7 +250,7 @@ async fn run(
                     .save(
                         "scan",
                         &format!(
-                            "{} / {}",
+                            "{} | {}",
                             machine.groups.len(),
                             machine.disks.as_ref().map_or(0, Vec::len)
                         ),
@@ -230,6 +258,14 @@ async fn run(
                     .map_err(error)?;
             }
             return encode(machine);
+        }
+        Action::Page { index } => {
+            if index >= 19 {
+                return Err("path".into());
+            }
+            if !cfg!(feature = "visual-qa") {
+                store.save("page", &index.to_string()).map_err(error)?;
+            }
         }
         Action::History => return encode(store.history().map_err(error)?),
         Action::Folder | Action::Zip | Action::Compare => {
@@ -242,7 +278,7 @@ async fn run(
             store
                 .save(
                     "efi",
-                    &format!("{} / {}", report.files.len(), report.issues.len()),
+                    &format!("{} | {}", report.files.len(), report.issues.len()),
                 )
                 .map_err(error)?;
             s.tree = Some(new);
@@ -323,9 +359,13 @@ async fn run(
             }
         }
         Action::Report => {
-            let summary = store.last("scan").map_err(error)?.unwrap_or_default();
+            let summary = store
+                .last("scan")
+                .map_err(error)?
+                .unwrap_or_default()
+                .replace(" / ", " | ");
             let mut text = format!(
-                "evytools · {} UTC (unix)\nlast scan · profiler groups / disk entries · {summary}\n",
+                "evytools · {} UTC (unix)\nLast scan · Profiler groups | disk entries · {summary}\n",
                 evy_core::now()
             );
             if let Some(tree) = &s.tree {
@@ -341,7 +381,7 @@ async fn run(
                 }
             }
             text.push_str(&format!(
-                "backups · {}\n",
+                "Backups · {}\n",
                 Tree::list(&store).map_err(error)?.len()
             ));
             let name = format!("{}.txt", unique());
@@ -394,4 +434,18 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("evytools");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn previous_preferences_and_ipc() {
+        let p:Preferences=serde_json::from_value(json!({"ru":true,"compact":true,"advanced":false,"motion":true,"glass":true,"interval":5,"history":false})).unwrap();
+        assert!(p.ru && p.compact && !p.large && !p.dense && !p.dim);
+        assert!(
+            serde_json::from_value::<Action>(json!({"kind":"page","index":1,"path":"x"})).is_err()
+        );
+        assert!(serde_json::from_value::<Action>(json!({"kind":"shell","cmd":"id"})).is_err());
+    }
 }

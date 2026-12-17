@@ -8,12 +8,14 @@ export function SidebarItem({
   Icon,
   label,
   active,
+  alert,
   gap,
   onClick,
 }: {
   Icon: typeof I.Cpu;
   label: string;
   active: boolean;
+  alert?: boolean;
   gap: boolean;
   onClick: () => void;
 }) {
@@ -27,6 +29,7 @@ export function SidebarItem({
     >
       <Icon weight="fill" size={19} />
       <span>{label}</span>
+      {alert && <I.WarningCircle className="indicator" weight="fill" />}
     </button>
   );
 }
@@ -40,7 +43,7 @@ export function ToolButton({
   const [Icon, label, click] = tool;
   return (
     <button disabled={disabled} title={label} onClick={click}>
-      <Icon size={23} weight="fill" />
+      <Icon size={26} weight="fill" />
       {label}
     </button>
   );
@@ -53,10 +56,10 @@ export function Events({
   t: T;
 }) {
   const labels: Record<string, string> = {
-    scan: t("hardware scan", "сканирование"),
-    efi: t("imported efi", "импорт efi"),
-    backup: t("backup saved", "создана копия"),
-    restore: t("restored copy", "восстановлена копия"),
+    scan: t("Hardware scan", "Сканирование"),
+    efi: t("Imported EFI", "Импорт EFI"),
+    backup: t("Backup saved", "Создана копия"),
+    restore: t("Restored copy", "Восстановлена копия"),
   };
   return (
     <div className="events">
@@ -75,9 +78,9 @@ export function Events({
                 {(kind === "scan" || kind === "efi") && (
                   <small>
                     {kind === "scan"
-                      ? t("groups / entries", "группы / записи")
-                      : t("files / findings", "файлы / замечания")}{" "}
-                    · {value}
+                      ? t("Groups | entries", "Группы | записи")
+                      : t("Files | findings", "Файлы | замечания")}{" "}
+                    · {value.replace(/^(\d+) \/ (\d+)$/, "$1 | $2")}
                   </small>
                 )}
               </span>
@@ -158,10 +161,10 @@ export function Volumes({
   const partitions = machine?.disks?.filter((d) => d.format === "EFI");
   return (
     <Section
-      title={t("efi partitions", "разделы efi")}
+      title={t("EFI partitions", "Разделы EFI")}
       tools={
         <button onClick={open} className="link">
-          {t("disk map", "карта дисков")} <I.CaretRight />
+          {t("Disk map", "Карта дисков")} <I.CaretRight />
         </button>
       }
     >
@@ -171,7 +174,7 @@ export function Volumes({
             name={
               <>
                 <I.HardDrive weight="fill" />
-                {d.parent} / {d.id}
+                {d.parent} | {d.id}
               </>
             }
             key={d.id}
@@ -179,8 +182,8 @@ export function Volumes({
             {M.size(d.bytes)}
             <small>
               {d.mounted
-                ? t("mounted", "подключён")
-                : t("unmounted", "не подключён")}
+                ? t("Mounted", "Подключён")
+                : t("Unmounted", "Не подключён")}
             </small>
           </Row>
         ))
@@ -206,10 +209,10 @@ export function KextTable({
         <thead>
           <tr>
             <th>kext</th>
-            <th>{t("installed", "в снимке")}</th>
-            <th>{t("dependencies", "зависимости")}</th>
-            <th>{t("enabled", "включён")}</th>
-            <th>{t("latest", "релиз")}</th>
+            <th>{t("Installed", "В снимке")}</th>
+            <th>{t("Dependencies", "Зависимости")}</th>
+            <th>{t("Enabled", "Включён")}</th>
+            <th>{t("Latest", "Релиз")}</th>
           </tr>
         </thead>
         <tbody>
@@ -230,8 +233,8 @@ export function KextTable({
                 {k.enabled == null
                   ? "-"
                   : k.enabled
-                    ? t("yes", "да")
-                    : t("no", "нет")}
+                    ? t("Yes", "Да")
+                    : t("No", "Нет")}
               </td>
               <td>
                 {versions?.[
@@ -256,7 +259,7 @@ export function Checks({
 }: {
   tests: ReturnType<typeof M.diagnose>["tests"];
   t: T;
-  status: (b?: boolean) => ReactNode;
+  status: (b?: boolean | null) => ReactNode;
   go: (p: number) => void;
 }) {
   const [filter, select] = useState(0);
@@ -271,9 +274,10 @@ export function Checks({
     <>
       <div className="tabs">
         {[
-          t("all", "все"),
-          t("failed", "замечания"),
-          t("unknown", "нет данных"),
+          t("All", "Все"),
+          t("Failed", "Замечания"),
+          t("Unknown", "Нет данных"),
+          t("Not applicable", "Неприменимо"),
         ].map((label, i) => (
           <button
             key={i}
@@ -286,11 +290,23 @@ export function Checks({
         ))}
       </div>
       {tests
-        .filter(([, b]) => !filter || (filter === 1 ? b === false : b == null))
+        .filter(
+          ([, b]) =>
+            !filter ||
+            (filter === 1
+              ? b === false
+              : filter === 2
+                ? b === undefined
+                : b === null),
+        )
         .map(([key, b, source]) => (
           <details className="check" key={key}>
             <summary>
-              <span>{key}</span>
+              <span>
+                {key === "architecture"
+                  ? t("Architecture", "Архитектура")
+                  : key}
+              </span>
               <span className={b == null ? "" : b ? "good" : "warn"}>
                 {status(b)}
               </span>
@@ -299,25 +315,30 @@ export function Checks({
               <div>
                 <code>{source || key}</code>
                 <p>
-                  {b === false
-                    ? key === "SMART"
-                      ? t(
-                          "a drive reports a failure. back up important data.",
-                          "диск сообщает о сбое. сохраните важные данные.",
-                        )
-                      : t(
-                          "review the reported value or missing files before making changes.",
-                          "перед изменениями проверьте значение или отсутствующие файлы.",
-                        )
-                    : b
-                      ? t(
-                          "the local check passed.",
-                          "локальная проверка пройдена.",
-                        )
-                      : t(
-                          "insufficient data. excluded from the score.",
-                          "данных недостаточно. проверка исключена из оценки.",
-                        )}
+                  {b === null
+                    ? t(
+                        "No matching files in this configuration.",
+                        "В этой конфигурации нет таких файлов.",
+                      )
+                    : b === false
+                      ? key === "SMART"
+                        ? t(
+                            "A drive reports a failure. Back up important data.",
+                            "Диск сообщает о сбое. Сохраните важные данные.",
+                          )
+                        : t(
+                            "Review the reported value or missing files before making changes.",
+                            "Перед изменениями проверьте значение или отсутствующие файлы.",
+                          )
+                      : b
+                        ? t(
+                            "The local check passed.",
+                            "Локальная проверка пройдена.",
+                          )
+                        : t(
+                            "Insufficient data for the final score.",
+                            "Недостаточно данных для итоговой оценки.",
+                          )}
                 </p>
               </div>
               <button onClick={() => go(targets[key] ?? 1)}>
@@ -330,9 +351,10 @@ export function Checks({
       {filter === 1 && !tests.some(([, b]) => b === false) && (
         <p>{t(...copy.noFindingsFromLocalRules)}</p>
       )}
-      {filter === 2 && tests.every(([, b]) => b != null) && (
-        <p>{t(...copy.noEntries)}</p>
-      )}
+      {filter >= 2 &&
+        tests.every(([, b]) =>
+          filter === 2 ? b !== undefined : b !== null,
+        ) && <p>{t(...copy.noEntries)}</p>}
     </>
   );
 }
@@ -375,7 +397,7 @@ export function ScanMenu({
       </button>
       <button
         className="choice"
-        aria-label={t("scan options", "параметры сканирования")}
+        aria-label={t("Scan options", "Параметры сканирования")}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={busy}

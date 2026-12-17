@@ -17,5 +17,6 @@ test-results/
 playwright-report/
 coverage/
 
-/docs/assets/screenshots/
+/docs/assets/screenshots/*
+!/docs/assets/screenshots/*.webp
 /docs/assets/demonstrations/

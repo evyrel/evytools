@@ -53,3 +53,21 @@ for (const path of ["src-tauri/Cargo.toml", "src-tauri/core/Cargo.toml"])
   if (!read(path).includes('version = "' + version + '"')) throw Error(path);
 for (const path of ["package-lock.json", "src-tauri/tauri.conf.json"])
   if (JSON.parse(read(path)).version !== version) throw Error(path);
+
+// Only single-frame lossless captures with no extra metadata belong in the gallery.
+for (const path of files) {
+  if (!path.startsWith("docs/assets/screenshots/")) continue;
+  const image = readFileSync(path);
+  const size = image.readUInt32LE(21);
+  if (
+    !path.endsWith(".webp") ||
+    image.toString("ascii", 0, 4) !== "RIFF" ||
+    image.toString("ascii", 8, 16) !== "WEBPVP8L" ||
+    image[20] !== 0x2f ||
+    20 + image.readUInt32LE(16) + (image.readUInt32LE(16) % 2) !==
+      image.length ||
+    (size & 0x3fff) + 1 !== 1240 ||
+    ((size >>> 14) & 0x3fff) + 1 !== 800
+  )
+    throw Error("unexpected screenshot format or metadata in " + path);
+}

@@ -136,6 +136,7 @@ pub struct Machine {
     pub groups: BTreeMap<String, Vec<BTreeMap<String, String>>>,
     pub nvram: Option<BTreeMap<String, String>>,
     pub stamp: u64,
+    power: BTreeMap<String, u64>,
 }
 fn devices(arr: &Json, rows: &mut Vec<BTreeMap<String, String>>, parent: &str) {
     if let Some(list) = arr.as_array() {
@@ -243,8 +244,42 @@ async fn nvram() -> Result<BTreeMap<String, String>> {
     }
     Ok(out)
 }
+fn power_fields(raw: &str) -> BTreeMap<String, u64> {
+    raw.lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            let key = parts.next()?;
+            if !matches!(
+                key,
+                "sleep"
+                    | "displaysleep"
+                    | "disksleep"
+                    | "powernap"
+                    | "hibernatemode"
+                    | "womp"
+                    | "PreventUserIdleDisplaySleep"
+                    | "PreventSystemSleep"
+                    | "PreventUserIdleSystemSleep"
+                    | "NetworkClientActive"
+                    | "ExternalMedia"
+            ) {
+                return None;
+            }
+            Some((key.to_owned(), parts.next()?.parse().ok()?))
+        })
+        .collect()
+}
+async fn power() -> BTreeMap<String, u64> {
+    let (prefs, assertions) = tokio::join!(
+        text("/usr/bin/pmset", &["-g", "live"]),
+        text("/usr/bin/pmset", &["-g", "assertions"])
+    );
+    let mut values = power_fields(&prefs);
+    values.extend(power_fields(&assertions));
+    values
+}
 pub async fn scan(full: bool) -> Machine {
-    let (cpu, cores, threads, ram, os, arch, disks, nvram, gpu, other) = tokio::join!(
+    let (cpu, cores, threads, ram, os, arch, disks, nvram, gpu, power, other) = tokio::join!(
         text("/usr/sbin/sysctl", &["-n", "machdep.cpu.brand_string"]),
         text("/usr/sbin/sysctl", &["-n", "hw.physicalcpu"]),
         text("/usr/sbin/sysctl", &["-n", "hw.logicalcpu"]),
@@ -254,6 +289,7 @@ pub async fn scan(full: bool) -> Machine {
         disks(),
         nvram(),
         profile(&["SPDisplaysDataType"]),
+        power(),
         async {
             if full {
                 profile(&[
@@ -288,22 +324,99 @@ pub async fn scan(full: bool) -> Machine {
         groups,
         nvram: nvram.ok(),
         stamp: crate::now(),
+        power,
     }
 }
 #[derive(Serialize)]
 pub struct Sample {
     ticks: Vec<u64>,
-    free: Option<u64>,
-    swap: String,
+    memory: BTreeMap<String, u64>,
+    pressure: Option<u8>,
+    swap: Option<u64>,
     uptime: Option<u64>,
     available: Option<u64>,
 }
+fn memory_fields(vm: &str) -> BTreeMap<String, u64> {
+    let mut values = BTreeMap::new();
+    let Some(page) = vm
+        .split_once("page size of ")
+        .and_then(|(_, s)| s.split_whitespace().next())
+        .and_then(|s| s.parse::<u64>().ok())
+        .filter(|n| *n > 0)
+    else {
+        return values;
+    };
+    for (field, key) in [
+        ("Pages free", "free"),
+        ("Pages active", "active"),
+        ("Pages inactive", "inactive"),
+        ("Pages wired down", "wired"),
+        ("Pages occupied by compressor", "compressed"),
+        ("Anonymous pages", "anonymous"),
+    ] {
+        if let Some(n) = vm
+            .lines()
+            .filter_map(|l| l.split_once(':'))
+            .find(|(k, _)| *k == field)
+            .and_then(|(_, v)| v.trim().trim_end_matches('.').parse::<u64>().ok())
+            .and_then(|n| n.checked_mul(page))
+        {
+            values.insert(key.to_owned(), n);
+        }
+    }
+    if let Some(used) = ["anonymous", "wired", "compressed"]
+        .iter()
+        .try_fold(0u64, |sum, key| sum.checked_add(*values.get(*key)?))
+    {
+        values.insert("used".to_owned(), used);
+    }
+    values
+}
+fn swap_bytes(raw: &str) -> Option<u64> {
+    let v = raw.split_once("used =")?.1.split_whitespace().next()?;
+    let n = v.strip_suffix('M')?.parse::<f64>().ok()?;
+    (n.is_finite() && n >= 0.).then_some((n * 1048576.).round() as u64)
+}
+#[test]
+fn system_metrics() {
+    let vm = "page size of 4096 bytes
+Pages free: 1.
+Pages wired down: 3.
+Anonymous pages: 4.
+Pages occupied by compressor: 2.
+Pages stored in compressor: 10.";
+    let m = memory_fields(vm);
+    assert_eq!(m["used"], 9 * 4096);
+    assert_eq!(m["free"], 4096);
+    assert!(
+        !memory_fields(
+            "page size of 4096 bytes
+Pages free: 10."
+        )
+        .contains_key("used")
+    );
+    assert_eq!(swap_bytes("used = 1.50M free = 3M"), Some(1572864));
+    assert_eq!(swap_bytes("used = invalid"), None);
+    assert_eq!(
+        power_fields(
+            "pid 1 private
+sleep 3 (prevented by private)
+user 20"
+        )
+        .len(),
+        1
+    );
+}
 pub async fn sample() -> Sample {
-    let (vm, swap, boot, df) = tokio::join!(
+    let (vm, swap, boot, df, pressure) = tokio::join!(
         text("/usr/bin/vm_stat", &[]),
         text("/usr/sbin/sysctl", &["-n", "vm.swapusage"]),
         text("/usr/sbin/sysctl", &["-n", "kern.boottime"]),
-        text("/bin/df", &["-k", "/System/Volumes/Data"])
+        text("/bin/df", &["-k", "/System/Volumes/Data"]),
+        text(
+            "/usr/sbin/sysctl",
+            &["-n", "kern.memorystatus_vm_pressure_level"]
+        )
     );
     let mut buf = [0u32; 4];
     let mut count = 4;
@@ -319,28 +432,15 @@ pub async fn sample() -> Sample {
             &mut count,
         )
     };
-    let page = vm
-        .split("page size of ")
-        .nth(1)
-        .and_then(|s| s.split_whitespace().next())
-        .and_then(|s| s.parse::<u64>().ok());
-    let pages = vm
-        .lines()
-        .find_map(|l| l.strip_prefix("Pages free:"))
-        .and_then(|v| v.trim().trim_end_matches('.').parse::<u64>().ok());
     Sample {
         ticks: if status == 0 {
             buf.map(u64::from).to_vec()
         } else {
             vec![]
         },
-        free: pages.zip(page).map(|(n, p)| n * p),
-        swap: swap
-            .split("used =")
-            .nth(1)
-            .and_then(|s| s.split_whitespace().next())
-            .unwrap_or("")
-            .into(),
+        memory: memory_fields(&vm),
+        pressure: pressure.parse().ok(),
+        swap: swap_bytes(&swap),
         uptime: boot
             .split("sec = ")
             .nth(1)

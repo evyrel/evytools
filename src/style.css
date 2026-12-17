@@ -7,17 +7,17 @@
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   --base: #171719;
-  --glass: rgba(23, 23, 25, 0.76);
-  --sidebar: rgba(40, 40, 44, 0.48);
-  --panel: rgba(255, 255, 255, 0.045);
+  --glass: rgba(62, 63, 67, 0.58);
+  --sidebar: rgba(54, 55, 59, 0.52);
+  --panel: rgba(255, 255, 255, 0.055);
   --raised: rgba(255, 255, 255, 0.07);
-  --hover: rgba(255, 255, 255, 0.09);
-  --selection: rgba(255, 255, 255, 0.14);
+  --hover: rgba(255, 255, 255, 0.11);
+  --selection: rgba(255, 255, 255, 0.17);
   --border: rgba(255, 255, 255, 0.08);
-  --text: #f5f5f5;
-  --sub: #c2c2c6;
-  --muted: #a2a3a8;
-  --accent: #d7d7db;
+  --text: #fff;
+  --sub: #e0e0e4;
+  --muted: #c9cacf;
+  --accent: #dedfe3;
   --ok: #a7c8b3;
   --warning: #dcc09c;
   --error: #d6a7a7;
@@ -172,7 +172,7 @@ header,
 button {
   justify-content: center;
   transition:
-    background-color 140ms var(--ease),
+    background-color 120ms var(--ease),
     transform 110ms var(--ease),
     color 140ms;
   white-space: nowrap;
@@ -283,7 +283,7 @@ nav {
 }
 nav button {
   width: 100%;
-  height: 36px;
+  height: 32px;
   flex-shrink: 0;
   justify-content: flex-start;
   gap: 12px;
@@ -293,8 +293,8 @@ nav button {
   font-weight: 500;
   color: #dddddf;
   transition:
-    background-color 180ms var(--ease),
-    color 180ms,
+    background-color 150ms var(--ease),
+    color 150ms,
     transform 110ms;
 }
 nav button svg {
@@ -306,7 +306,7 @@ nav button.active svg {
   color: white;
 }
 nav .break {
-  margin-top: 13px;
+  margin-top: 8px;
 }
 .compact aside {
   width: 90px;
@@ -330,7 +330,7 @@ main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: rgba(14, 14, 16, 0.19);
+  background: rgba(18, 18, 20, 0.12);
 }
 header {
   padding: 23px 30px 18px;
@@ -459,8 +459,8 @@ section:first-child > .heading {
 .hero {
   display: flex;
   align-items: center;
-  padding: 20px 6%;
-  min-height: 204px;
+  padding: 16px 5%;
+  min-height: 168px;
   gap: clamp(24px, 3vw, 54px);
   background: linear-gradient(120deg, #ffffff16, #ffffff09);
   border-radius: 22px;
@@ -470,8 +470,8 @@ section:first-child > .heading {
   background: none;
   border: none;
   border-radius: 50%;
-  width: 156px;
-  height: 156px;
+  width: 132px;
+  height: 132px;
   flex-direction: column;
   flex-shrink: 0;
   padding: 0;
@@ -567,18 +567,17 @@ section:first-child > .heading {
   color: #ededf0;
 }
 .actions {
-  gap: 9px;
+  gap: 8px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .actions button {
-  text-transform: lowercase;
   overflow-wrap: normal;
   min-height: 78px;
   flex-direction: column;
   white-space: normal;
   line-height: 1.22;
   padding: 11px 5px;
-  gap: 9px;
+  gap: 8px;
   border-radius: 15px;
 }
 .actions button svg {
@@ -616,7 +615,7 @@ section:first-child > .heading {
   min-height: 33px;
   padding: 6px 0;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .rail .row > div {
   max-width: 54%;
@@ -625,7 +624,7 @@ section:first-child > .heading {
   gap: 16px;
 }
 .monitor h2 {
-  font-size: 28px;
+  font-size: 48px;
   font-weight: 700;
   letter-spacing: -0.028em;
 }
@@ -747,7 +746,7 @@ summary:before {
   border-top: 1.6px solid var(--sub);
   border-right: 1.6px solid var(--sub);
   transform: rotate(45deg);
-  transition: transform 260ms var(--ease);
+  transition: transform 190ms var(--ease);
   flex-shrink: 0;
   margin-right: 3px;
 }
@@ -775,7 +774,7 @@ details[open] > :not(summary) {
   background: #a7a9af;
 }
 .empty {
-  min-height: 285px;
+  min-height: 220px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -806,7 +805,7 @@ details[open] > :not(summary) {
   -webkit-backdrop-filter: blur(28px);
   backdrop-filter: blur(28px);
   box-shadow: 0 20px 70px #0004;
-  border-radius: 19px;
+  border-radius: 22px;
   border: 1px solid var(--border);
   padding: 12px;
   width: 520px;
@@ -868,7 +867,7 @@ details[open] > :not(summary) {
 .port-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 9px;
+  gap: 8px;
 }
 .feature-row {
   gap: 18px;
@@ -1015,13 +1014,13 @@ td {
     grid-column: 1/-1;
   }
   .hero {
-    min-height: 174px;
+    min-height: 164px;
     padding: 12px 7%;
     gap: 36px;
   }
   .gauge {
-    width: 144px;
-    height: 144px;
+    width: 132px;
+    height: 132px;
   }
   .actions {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1029,7 +1028,7 @@ td {
 }
 @media (max-height: 735px) {
   nav button {
-    height: 34px;
+    height: 31px;
   }
   nav .break {
     margin-top: 7px;
@@ -1056,4 +1055,95 @@ td {
     animation: none !important;
     transition: none !important;
   }
+}
+
+html,
+body,
+#root {
+  background: transparent;
+}
+.diagnosis {
+  font-size: 14px;
+  color: var(--sub);
+  margin-top: 4px;
+}
+.monitor small,
+.quick .row > span,
+th,
+.row code {
+  font-weight: 600;
+}
+.monitor h2 {
+  line-height: 1.1;
+}
+nav button svg path,
+.actions svg path,
+.emblem svg path,
+.empty svg path,
+.feature-row svg path {
+  fill: url(#silver);
+}
+nav button svg,
+.actions svg,
+.emblem svg,
+.empty svg,
+.feature-row svg {
+  filter: drop-shadow(0 1px 1px #0004);
+}
+.actions button:first-child {
+  background: var(--selection);
+}
+.actions button:first-child:hover {
+  background: #ffffff38;
+}
+.footer .link {
+  font-size: 13px;
+}
+.nav-scroll {
+  gap: 1px;
+}
+@media (min-height: 870px) {
+  nav button {
+    height: 36px;
+  }
+}
+@media (prefers-contrast: more) {
+  .app {
+    background: var(--base);
+    --muted: white;
+    --sub: white;
+    --border: #ffffff55;
+  }
+}
+.app.dim {
+  --glass: rgba(34, 35, 39, 0.84);
+}
+.app.large .content {
+  font-size: 16px;
+}
+.app.large .content small,
+.app.large .content code,
+.app.large .content pre {
+  font-size: 14px;
+}
+.app.dense .content .row {
+  min-height: 32px;
+  padding-block: 5px;
+}
+.page-15 .panel {
+  padding: 4px 18px;
+}
+.page-15 section:last-child .panel > button {
+  margin-block: 8px;
+}
+
+nav .indicator {
+  margin-left: auto;
+}
+nav .indicator path {
+  fill: var(--warning);
+}
+.summary .link {
+  white-space: normal;
+  text-align: left;
 }

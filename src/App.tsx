@@ -8,6 +8,7 @@ import {
   ToolButton,
   Volumes,
 } from "./panels";
+import { fieldLabels } from "./fields";
 import { copy } from "./locales";
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -34,6 +35,9 @@ const icons = [
   I.Wrench,
   I.BookOpen,
   I.GearSix,
+  I.Network,
+  I.Moon,
+  I.CloudArrowDown,
 ];
 const defaults: M.Prefs = {
   ru: navigator.language.startsWith("ru"),
@@ -43,6 +47,9 @@ const defaults: M.Prefs = {
   motion: true,
   interval: 5,
   history: true,
+  dense: false,
+  large: false,
+  dim: false,
 };
 const strings = z.array(z.string());
 const updates = z.record(z.string(), z.string().nullable());
@@ -93,6 +100,7 @@ export function App() {
     [tab, select] = useState(0),
     [target, aim] = useState(15);
   const reduced = useReducedMotion();
+  const [welcome, introduce] = useState(false);
   const [safe, safety] = useState(false);
   const [recent, remember] = useState<z.infer<typeof history>>([]);
   const t: T = (en, ru) => (p.ru ? ru : en);
@@ -141,8 +149,9 @@ export function App() {
           validate(undefined);
           staged(undefined);
           compare(undefined);
-          go(0);
-          await run({ kind: "scan", full: true });
+          go(v.page);
+          introduce(v.fresh);
+          if (!v.fresh) await run({ kind: "scan", full: true });
           break;
         }
         case "scan":
@@ -167,7 +176,7 @@ export function App() {
           tell(t(...copy.verifiedBackupSaved) + " · " + data);
           break;
         case "restore":
-          tell(t(...copy.restoredToStaging) + " / " + data);
+          tell(t(...copy.restoredToStaging) + " | " + data);
           break;
         case "verify":
           tell(ok + " · " + action.id);
@@ -179,17 +188,17 @@ export function App() {
           set(action.prefs);
           break;
         case "report":
-          tell(t(...copy.savedToReports) + " / " + data);
+          tell(t(...copy.savedToReports) + " | " + data);
           break;
         case "log": {
           const v = M.trace.parse(data);
           log((old) => [v, ...old].slice(0, 2));
-          go(2);
+          if (page !== 17) go(2);
           break;
         }
         case "updates":
           versionsSet(updates.parse(data));
-          if (page !== 3) go(13);
+          if (page !== 3) go(18);
           break;
         case "history":
           show(history.parse(data));
@@ -225,12 +234,13 @@ export function App() {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        search(true);
+        if (!document.querySelector('[role="dialog"]')) search(true);
         find("");
       }
       if (e.key === "Escape") {
         search(false);
         safety(false);
+        introduce(false);
       }
     };
     window.addEventListener("keydown", key);
@@ -239,6 +249,15 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = p.ru ? "ru" : "en";
   }, [p.ru]);
+  useEffect(() => {
+    if (!root || busy) return;
+    const timer = window.setTimeout(() => {
+      void invoke("run", { action: { kind: "page", index: page } }).catch(
+        () => {},
+      );
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [root, page, busy]);
   const save = (o: Partial<M.Prefs>) =>
     void run({ kind: "settings", prefs: { ...p, ...o } });
   const scan = (full = true) => void run({ kind: "scan", full });
@@ -247,7 +266,12 @@ export function App() {
   const reveal = (area: "backups" | "reports" | "staging") => (
     <button onClick={() => run({ kind: "reveal", area })}>
       <I.ArrowSquareOut />
-      Finder · {area}
+      Finder ·{" "}
+      {area === "backups"
+        ? name(12)
+        : area === "reports"
+          ? t("Reports", "Отчёты")
+          : t("Working copies", "Рабочие копии")}
     </button>
   );
   const d = M.diagnose(m, r),
@@ -284,13 +308,13 @@ export function App() {
       <p>
         {page === 3
           ? t(
-              "inspect versions, load order and dependencies in OC/Kexts.",
-              "проверьте версии, порядок загрузки и зависимости в OC/Kexts.",
+              "Inspect versions, load order and dependencies in OC/Kexts.",
+              "Проверьте версии, порядок загрузки и зависимости в OC/Kexts.",
             )
           : page === 10
             ? t(
-                "inspect table signatures, lengths and checksums in OC/ACPI.",
-                "проверьте сигнатуры, размеры и контрольные суммы таблиц в OC/ACPI.",
+                "Inspect table signatures, lengths and checksums in OC/ACPI.",
+                "Проверьте сигнатуры, размеры и контрольные суммы таблиц в OC/ACPI.",
               )
             : t(...copy.theSourceStaysReadOnlyChoose)}
       </p>
@@ -342,17 +366,22 @@ export function App() {
     [I.ArrowCounterClockwise, t(...copy.recovery), () => go(12)],
     [
       I.FileArrowDown,
-      t("export report", "экспорт отчёта"),
+      t("Export report", "Экспорт отчёта"),
       () => run({ kind: "report" }),
     ],
-    [I.Shield, t("safety", "защита данных"), () => safety(true)],
+    [I.Pulse, name(5), () => go(5)],
   ];
   const hardware: [typeof I.Cpu, string, string, string, number][] = [
     [
       I.Cpu,
       t(...copy.processor),
-      m?.cpu.replace(/\(R\)|\(TM\)| CPU/g, "").split("@")[0] || unknown,
-      m?.cores ? m.cores + " / " + m.threads + " · " + m.arch : "",
+      m?.cpu || unknown,
+      m?.cores
+        ? t("Cores ", "Ядра ") +
+          m.cores +
+          t(" | Threads ", " | Потоки ") +
+          m.threads
+        : "",
       4,
     ],
     [
@@ -372,17 +401,17 @@ export function App() {
     ],
   ];
   const groups: Record<number, string[]> = {
-    4: ["SPPCIDataType", "SPNetworkDataType", "SPBluetoothDataType"],
+    4: ["SPPCIDataType", "SPBluetoothDataType"],
+    16: ["SPNetworkDataType"],
     6: ["SPUSBDataType"],
     7: ["SPAudioDataType"],
     8: ["SPDisplaysDataType"],
   };
-  const label = (v: string) =>
-    v
-      .replace(/^(_|spdisplays_|sppci_|coreaudio_device_)/, "")
-      .replaceAll("_", " ");
+  const fields = fieldLabels(t);
   const status = (b?: boolean | null) =>
-    b == null ? (
+    b === null ? (
+      t("Not applicable", "Неприменимо")
+    ) : b == null ? (
       <>
         <I.MinusCircle />
         {unknown}
@@ -412,6 +441,21 @@ export function App() {
   );
   const menu: [string, () => void][] = [
     ...names.map((_, i): [string, () => void] => [name(i), () => go(i)]),
+    ...d.tests
+      .filter(([, result]) => result === false)
+      .map(([key]): [string, () => void] => [
+        t("Review", "Проверьте") +
+          " · " +
+          (key === "architecture" ? t("Architecture", "Архитектура") : key),
+        () => go(5),
+      ]),
+    ...(r?.issues ?? []).map(([key, value]): [string, () => void] => [
+      msg(key) + " · " + value,
+      () => {
+        select(0);
+        go(1);
+      },
+    ]),
     ...tools.map(([, label, fn]): [string, () => void] => [label, fn]),
     ...[
       t(...copy.language),
@@ -435,7 +479,7 @@ export function App() {
       {hardware.map(([Icon, title, value, meta, id]) => (
         <button key={title} onClick={() => go(id)}>
           <div className="emblem">
-            <Icon size={25} weight="fill" />
+            <Icon size={30} weight="fill" />
           </div>
           <div>
             <small>{title}</small>
@@ -446,6 +490,41 @@ export function App() {
       ))}
     </div>
   );
+  const togglePreference = (
+    key:
+      | "advanced"
+      | "compact"
+      | "motion"
+      | "glass"
+      | "history"
+      | "dense"
+      | "large"
+      | "dim",
+    label: string,
+  ) => (
+    <Row key={key} name={label}>
+      <button
+        role="switch"
+        aria-label={label}
+        aria-checked={p[key]}
+        onClick={() => save({ [key]: !p[key] })}
+      >
+        <i />
+      </button>
+    </Row>
+  );
+  const languagePicker = (
+    <Row name={t(...copy.language)}>
+      <select
+        aria-label={t(...copy.language)}
+        value={p.ru ? "ru" : "en"}
+        onChange={(e) => save({ ru: e.target.value === "ru" })}
+      >
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+    </Row>
+  );
   let body: ReactNode;
   switch (page) {
     case 0:
@@ -454,23 +533,42 @@ export function App() {
           <div className="overview">
             <div className="overview-main">
               <div className="hero panel">
-                <Gauge score={d.score} t={t} onClick={() => go(5)} />
+                <Gauge
+                  score={busy === "scan" ? null : d.score}
+                  completed={d.known}
+                  total={d.applicable}
+                  t={t}
+                  onClick={() => go(5)}
+                />
                 <div className="summary">
                   <h2>{t(...copy.systemHealth)}</h2>
+                  {d.score === null && (
+                    <div className="diagnosis">
+                      {t("Diagnostics incomplete", "Диагностика не завершена")}
+                    </div>
+                  )}
                   <p>
-                    {t(...copy.checksComplete)} · {d.known} / {d.tests.length}
+                    {t(...copy.checksComplete)} · {d.known} | {d.applicable}
                   </p>
                   <div className="ticks">
-                    {d.tests.map(([key, b]) => (
-                      <i
-                        key={key}
-                        title={key}
-                        className={b == null ? "" : b ? "on" : "issue"}
-                      />
-                    ))}
+                    {d.tests
+                      .filter(([, b]) => b !== null)
+                      .map(([key, b]) => (
+                        <i
+                          key={key}
+                          title={
+                            key === "architecture"
+                              ? t("Architecture", "Архитектура")
+                              : key
+                          }
+                          className={b == null ? "" : b ? "on" : "issue"}
+                        />
+                      ))}
                   </div>
                   <button className="link" onClick={() => go(5)}>
-                    {t(...copy.failedChecks)} · {d.failed}
+                    {t(...copy.failedChecks)} · {d.failed}{" "}
+                    {d.pending > 0 &&
+                      " | " + t("Unknown", "Нет данных") + " · " + d.pending}
                     <I.CaretRight />
                   </button>
                 </div>
@@ -494,7 +592,7 @@ export function App() {
             </div>
             <div className="rail">
               <Section
-                title={t("boot environment", "загрузочная среда")}
+                title={t("Boot environment", "Загрузочная среда")}
                 tools={
                   <button
                     className="icon-btn"
@@ -523,9 +621,14 @@ export function App() {
                   </Row>
                 </div>
               </Section>
-              <Monitor t={t} interval={p.interval} compact />
+              <Monitor
+                ram={Number(m?.ram)}
+                t={t}
+                interval={p.interval}
+                compact
+              />
               <Section
-                title={t("recent events", "события")}
+                title={t("Recent events", "События")}
                 tools={
                   <button
                     className="icon-btn"
@@ -544,8 +647,14 @@ export function App() {
             </div>
           </div>
           <div className="footer">
-            <I.LockSimple />
-            {t(...copy.readOnlySource)}
+            <button
+              className="link"
+              aria-label={t("Safety", "Защита данных")}
+              onClick={() => safety(true)}
+            >
+              <I.LockSimple />
+              {t(...copy.readOnlySource)}
+            </button>
             <span>
               {t(...copy.lastScan)} ·{" "}
               {m ? new Date(m.stamp * 1000).toLocaleString() : unknown}
@@ -649,7 +758,7 @@ export function App() {
                 {stage && (
                   <>
                     <p>
-                      staging / {stage.id} · ocvalidate{" "}
+                      staging | {stage.id} · ocvalidate{" "}
                       {status(stage.validation?.[0])}
                     </p>
                     {findings(stage.issues)}
@@ -670,7 +779,7 @@ export function App() {
                         key={id}
                         name={
                           <code>
-                            {path.join(" / ")} · {type}
+                            {path.join(" | ")} · {type}
                           </code>
                         }
                       >
@@ -700,7 +809,7 @@ export function App() {
           )}
           {tab > 1 && (
             <Section
-              title={tab === 2 ? "SHA-256" : "+ / − / ~"}
+              title={tab === 2 ? "SHA-256" : "+ | − | ~"}
               tools={searchBox}
             >
               {tab === 2 ? (
@@ -728,23 +837,32 @@ export function App() {
     case 2:
       body = (
         <>
-          <div className="buttons">
-            <button className="primary" onClick={openLog}>
-              <I.FileText />
-              {logs.length ? t(...copy.compareAnotherLog) : t(...copy.openLog)}
-            </button>
-          </div>
-          {hint(t(...copy.openAnOpencoreLogPanicReport))}
+          {logs.length > 0 && (
+            <div className="buttons">
+              <button className="primary" onClick={openLog}>
+                <I.FileText />
+                {logs.length
+                  ? t(...copy.compareAnotherLog)
+                  : t(...copy.openLog)}
+              </button>
+            </div>
+          )}
+          {logs.length > 0 && hint(t(...copy.openAnOpencoreLogPanicReport))}
           {logs.length === 0 && (
             <div className="empty panel">
-              <I.TerminalWindow size={50} weight="fill" />
-              <h2>{t("boot timeline", "события загрузки")}</h2>
+              <I.TerminalWindow size={46} weight="fill" />
+              <h2>{t("Boot timeline", "События загрузки")}</h2>
+              <p>{t(...copy.openAnOpencoreLogPanicReport)}</p>
               <p>
                 {t(
-                  "open two logs to locate the first difference.",
-                  "откройте два журнала для поиска первого расхождения.",
+                  "Open two logs to locate the first difference.",
+                  "Откройте два журнала для поиска первого расхождения.",
                 )}
               </p>
+              <button className="primary" onClick={openLog}>
+                <I.FileText />
+                {t(...copy.openLog)}
+              </button>
             </div>
           )}
           <Logs key={logs[0]?.lines[0]?.[2]} logs={logs} t={t} />
@@ -760,7 +878,7 @@ export function App() {
             {pick}
             {openUpdates}
           </div>
-          <Section title="OC / Kexts" tools={searchBox}>
+          <Section title="OC/Kexts" tools={searchBox}>
             {!r.kexts.length && <p>{empty}</p>}
             <KextTable
               items={r.kexts.filter((k) => matches(k.name + k.id))}
@@ -780,16 +898,17 @@ export function App() {
     case 6:
     case 7:
     case 8:
+    case 16:
       body = (
         <>
           {page === 4 && (
             <>
               {cards}
-              <Section title={t("system checks", "проверки системы")}>
+              <Section title={t("System checks", "Проверки системы")}>
                 <Row name={m?.arch || unknown}>{status(d.tests[0][1])}</Row>
                 <Row name="macOS">{status(d.tests[1][1])}</Row>
               </Section>
-              <Monitor t={t} interval={p.interval} />
+              <Monitor ram={Number(m?.ram)} t={t} interval={p.interval} />
             </>
           )}
           {page === 6 && (
@@ -799,7 +918,7 @@ export function App() {
                   <div className="panel" key={i}>
                     <I.Usb weight="fill" size={20} />
                     <span>
-                      {dev._name || "usb"}
+                      {dev._name || "USB"}
                       <small>
                         {dev.location_id || dev.host_controller || ""}
                       </small>
@@ -827,7 +946,7 @@ export function App() {
             <div className="feature-row panel">
               <I.SpeakerHigh weight="fill" size={42} />
               <div>
-                <h2>{t("audio devices", "аудиоустройства")}</h2>
+                <h2>{t("Audio devices", "Аудиоустройства")}</h2>
                 <p>
                   system_profiler ·{" "}
                   {m?.groups.SPAudioDataType?.length ?? unknown}
@@ -835,7 +954,7 @@ export function App() {
               </div>
             </div>
           )}
-          {page >= 7 && (
+          {(page === 7 || page === 8) && (
             <Section title="boot-args · NVRAM">
               <Row name={page === 7 ? "alcid" : "GPU"}>
                 {m?.nvram?.["boot-args"]
@@ -861,11 +980,7 @@ export function App() {
           {groups[page].map((key) => (
             <Section
               key={key}
-              title={
-                advanced
-                  ? key
-                  : key.slice(2).replace("DataType", "").toLowerCase()
-              }
+              title={advanced ? key : (fields[key] ?? key)}
               tools={<small>system_profiler</small>}
             >
               {m?.groups[key]?.length ? (
@@ -875,7 +990,7 @@ export function App() {
                     {Object.entries(dev)
                       .filter(([k]) => k !== "_name")
                       .map(([k, v]) => (
-                        <Row name={advanced ? k : label(k)} key={k}>
+                        <Row name={advanced ? k : (fields[k] ?? k)} key={k}>
                           {advanced
                             ? v
                             : v
@@ -886,7 +1001,7 @@ export function App() {
                                 .replace(/^spdisplays_gpu$/, "GPU")
                                 .replace(
                                   /^affirmative_string$/,
-                                  t("yes", "да"),
+                                  t("Yes", "Да"),
                                 )}
                         </Row>
                       ))}
@@ -910,11 +1025,25 @@ export function App() {
             </button>
           </div>
           <Section
-            title={t(...copy.checks) + " · " + d.known + " / " + d.tests.length}
+            title={t(...copy.checks) + " · " + d.known + " | " + d.applicable}
           >
-            <p>{t(...copy.scorePassedCompleted100UnknownResults)}</p>
+            <Row name={t(...copy.systemHealth)}>
+              {d.score == null || busy === "scan"
+                ? t("Diagnostics incomplete", "Диагностика не завершена")
+                : d.score + " " + t(...copy.outOf100)}
+            </Row>
+            <Row name={t("Passed", "Успешно")}>{d.passed}</Row>
+            <Row name={t(...copy.failedChecks)}>{d.failed}</Row>
+            <Row name={t("Unknown", "Нет данных")}>{d.pending}</Row>
+            <p>{t(...copy.scoreRule)}</p>
             <Checks tests={d.tests} t={t} status={status} go={go} />
           </Section>
+          {!r && (
+            <Section title="EFI">
+              <p>{t(...copy.theSourceStaysReadOnlyChoose)}</p>
+              {pick}
+            </Section>
+          )}
           {r && findings(r.issues)}
           {past.length > 0 && (
             <Section title={t(...copy.history)}>
@@ -982,7 +1111,7 @@ export function App() {
       body = !r ? (
         prompt
       ) : (
-        <Section title="OC / ACPI" tools={pick}>
+        <Section title="OC/ACPI" tools={pick}>
           {r.acpi.length ? (
             r.acpi.map(([path, s, n, b]) => (
               <Row key={path} name={path}>
@@ -1024,6 +1153,14 @@ export function App() {
             {reveal("backups")}
             {reveal("staging")}
           </div>
+          {!r && !backups.length && (
+            <p className="hint">
+              {t(
+                "Open an EFI folder or ZIP to create your first verified backup.",
+                "Откройте папку EFI или ZIP, чтобы создать первую проверенную копию.",
+              )}
+            </p>
+          )}
           <Section title={"SHA-256 · " + backups.length}>
             <p>{t(...copy.restoreVerifiesTheManifestAndWrites)}</p>
             {backups.map((id) => (
@@ -1060,6 +1197,63 @@ export function App() {
               {reveal("reports")}
             </div>
           </Section>
+          <Section title={name(5)}>
+            <div className="buttons">
+              <button onClick={() => go(5)}>{t(...copy.viewChecks)}</button>
+              <button onClick={openLog}>{t(...copy.analyzeLog)}</button>
+              <button onClick={() => go(18)}>{name(18)}</button>
+            </div>
+          </Section>
+        </>
+      );
+      break;
+    case 17:
+      body = (
+        <>
+          <Section
+            title={t("Power settings", "Параметры питания")}
+            tools={<small>pmset</small>}
+          >
+            {!Object.keys(m?.power ?? {}).length && <p>{unknown}</p>}
+            {Object.entries(m?.power ?? {}).map(([key, v]) => (
+              <Row key={key} name={advanced ? key : (fields[key] ?? key)}>
+                {["sleep", "displaysleep", "disksleep"].includes(key)
+                  ? v
+                    ? v + t(" min", " мин")
+                    : t("Off", "Выкл.")
+                  : key === "hibernatemode" || advanced
+                    ? v
+                    : v
+                      ? t("Yes", "Да")
+                      : t("No", "Нет")}
+              </Row>
+            ))}
+          </Section>
+          <Section
+            title={t("Sleep and wake events", "События сна и пробуждения")}
+          >
+            <p>
+              {t(
+                "Open a log to inspect sleep and wake events. Their order alone cannot establish the cause.",
+                "Откройте журнал для просмотра событий сна и пробуждения. Их порядок сам по себе не устанавливает причину.",
+              )}
+            </p>
+            <button onClick={openLog}>{t(...copy.openLog)}</button>
+            {logs[0]?.lines
+              .filter(([, , line]) => /sleep|wake/i.test(line))
+              .slice(-50)
+              .map(([id, , line]) => (
+                <Row key={id} name={id}>
+                  <code>{line}</code>
+                </Row>
+              ))}
+          </Section>
+        </>
+      );
+      break;
+    case 18:
+      body = (
+        <>
           <Section
             title={t(...copy.updateChecklist)}
             tools={
@@ -1072,7 +1266,9 @@ export function App() {
               </select>
             }
           >
-            <Row name="CPU">{m?.arch || unknown}</Row>
+            <Row name={t("Architecture", "Архитектура")}>
+              {m?.arch || unknown}
+            </Row>
             <Row name="GPU">{gpu?.sppci_model || unknown}</Row>
             <Row name="OpenCore">{oc}</Row>
             <Row name={name(12)}>{backups.length}</Row>
@@ -1096,6 +1292,10 @@ export function App() {
     case 14:
       body = (
         <Section title={t(...copy.offlineGuide)} tools={searchBox}>
+          <button onClick={() => introduce(true)}>
+            <I.BookOpen />
+            {t("Getting started", "Знакомство с evytools")}
+          </button>
           {articles
             .filter((a) => matches(a.join(" ")))
             .map(([key, en, ru, url]) => (
@@ -1113,55 +1313,37 @@ export function App() {
       body = (
         <>
           <Section title={t(...copy.preferences)}>
-            <Row name={t(...copy.language)}>
-              <select
-                value={p.ru ? "ru" : "en"}
-                onChange={(e) => save({ ru: e.target.value === "ru" })}
-              >
-                <option value="ru">русский</option>
-                <option value="en">english</option>
-              </select>
-            </Row>
-            {(
-              ["advanced", "compact", "motion", "glass", "history"] as const
-            ).map((key, i) => (
-              <Row
-                key={key}
-                name={
-                  [
-                    t(...copy.advancedMode),
-                    t(...copy.compactSidebar),
-                    t(...copy.motion),
-                    t(...copy.transparency),
-                    t(...copy.saveScanCounts),
-                  ][i]
-                }
-              >
-                <button
-                  role="switch"
-                  aria-label={key}
-                  aria-checked={p[key]}
-                  onClick={() => save({ [key]: !p[key] })}
-                >
-                  <i />
-                </button>
-              </Row>
-            ))}
+            {languagePicker}
+            {togglePreference("advanced", t(...copy.advancedMode))}
+          </Section>
+          <Section title={t("Appearance", "Оформление")}>
+            {togglePreference("compact", t(...copy.compactSidebar))}
+            {togglePreference("glass", t(...copy.transparency))}
+            {p.glass &&
+              togglePreference("dim", t("Darker glass", "Затемнение стекла"))}
+            {togglePreference("large", t("Larger text", "Увеличенный текст"))}
+            {togglePreference("dense", t("Compact rows", "Компактные строки"))}
+            {togglePreference("motion", t(...copy.motion))}
+          </Section>
+          <Section title={name(5)}>
+            {togglePreference("history", t(...copy.saveScanCounts))}
             <Row name={t(...copy.monitorInterval)}>
               <select
                 value={p.interval}
-                onChange={(e) => save({ interval: +e.target.value })}
+                onChange={(e) =>
+                  save({ interval: +e.target.value as M.Prefs["interval"] })
+                }
               >
                 {[2, 5, 10, 30].map((v) => (
                   <option value={v} key={v}>
-                    {v} s
+                    {v} {t("s", "с")}
                   </option>
                 ))}
               </select>
             </Row>
           </Section>
           <Section title={t(...copy.storage)}>
-            <Row name={root}>
+            <Row name={<span className="storage-path">{root}</span>}>
               <button onClick={() => run({ kind: "storage" })}>
                 {t(...copy.switchFolder)}
               </button>
@@ -1172,7 +1354,13 @@ export function App() {
               </button>
             </Row>
           </Section>
-          <small className="build">evytools · 0.1.1 · x86_64</small>
+          <Section title={name(18)}>
+            <Row name="evytools">0.2.0-alpha.1</Row>
+            <button onClick={() => go(18)}>
+              {t(...copy.updateChecklist)}
+              <I.CaretRight />
+            </button>
+          </Section>
         </>
       );
       break;
@@ -1184,9 +1372,26 @@ export function App() {
           "app " +
           (p.compact ? "compact " : "") +
           (p.glass ? "" : "solid ") +
+          (p.large ? "large " : "") +
+          (p.dense ? "dense " : "") +
+          (p.dim ? "dim " : "") +
           (p.motion ? "" : "still")
         }
       >
+        <svg
+          width="0"
+          height="0"
+          aria-hidden="true"
+          style={{ position: "absolute" }}
+        >
+          <defs>
+            <linearGradient id="silver" x1="0" y1="0" x2="0.3" y2="1">
+              <stop stopColor="white" />
+              <stop offset=".54" stopColor="#f5f5f6" />
+              <stop offset="1" stopColor="#c0c2c9" />
+            </linearGradient>
+          </defs>
+        </svg>
         <aside>
           <div data-tauri-drag-region className="drag">
             <button
@@ -1209,19 +1414,44 @@ export function App() {
             <span>{t(...copy.search)}</span>
             <kbd>⌘ K</kbd>
           </button>
-          <nav aria-label={t("sections", "разделы")}>
+          <nav
+            onKeyDown={(e) => {
+              const buttons = Array.from(
+                e.currentTarget.querySelectorAll("button"),
+              );
+              const i = buttons.indexOf(e.target as HTMLButtonElement);
+              if (i >= 0 && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+                e.preventDefault();
+                buttons[
+                  (i + buttons.length + (e.key === "ArrowDown" ? 1 : -1)) %
+                    buttons.length
+                ].focus();
+              }
+            }}
+            aria-label={t("Sections", "Разделы")}
+          >
             <div className="nav-scroll">
-              {icons.slice(0, -1).map((Icon, i) => (
-                <SidebarItem
-                  key={i}
-                  label={name(i)}
-                  Icon={Icon}
-                  gap={[4, 12, 14].includes(i)}
-                  active={page === i}
-                  onClick={() => go(i)}
-                />
-              ))}
+              {[0, 5, 1, 2, 3, 10, 11, 4, 8, 7, 16, 6, 9, 17, 12, 18, 13].map(
+                (i) => (
+                  <SidebarItem
+                    key={i}
+                    label={name(i)}
+                    Icon={icons[i]}
+                    gap={[1, 4, 12].includes(i)}
+                    alert={i === 5 && d.failed > 0}
+                    active={page === i}
+                    onClick={() => go(i)}
+                  />
+                ),
+              )}
             </div>
+            <SidebarItem
+              Icon={icons[14]}
+              label={name(14)}
+              gap={false}
+              active={page === 14}
+              onClick={() => go(14)}
+            />
             <SidebarItem
               Icon={icons[15]}
               label={name(15)}
@@ -1241,7 +1471,7 @@ export function App() {
               {bad ? <I.WarningCircle /> : <I.CheckCircle />}
               {bad ? msg(notice) : notice}
               <button
-                aria-label={t("close", "закрыть")}
+                aria-label={t("Close", "Закрыть")}
                 onClick={() => tell("")}
               >
                 <I.X />
@@ -1275,7 +1505,7 @@ export function App() {
             initial={p.motion && !reduced ? { opacity: 0, y: 4 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: p.motion && !reduced ? 0.22 : 0,
+              duration: p.motion && !reduced ? 0.17 : 0,
               ease: [0.2, 0.75, 0.25, 1],
             }}
           >
@@ -1297,6 +1527,43 @@ export function App() {
                 )}
           </motion.div>
         </main>
+        {welcome && root && (
+          <div className="shade">
+            <div
+              className="safety"
+              role="dialog"
+              aria-modal="true"
+              aria-label="evytools"
+            >
+              <h2>evytools</h2>
+              <p>
+                {t(
+                  "Inspect hardware, boot logs and OpenCore. The original EFI stays read-only.",
+                  "Проверяйте оборудование, журналы загрузки и OpenCore. Исходная EFI доступна только для чтения.",
+                )}
+              </p>
+              {languagePicker}
+              <Row name={t(...copy.storage)}>
+                <code>{root}</code>
+              </Row>
+              <button
+                autoFocus
+                disabled={!!busy}
+                onClick={() => {
+                  introduce(false);
+                  go(0);
+                  scan();
+                }}
+              >
+                <I.Scan />
+                {t(...copy.scanHardware)}
+              </button>
+              <button onClick={() => introduce(false)}>
+                {t("Skip", "Пропустить")}
+              </button>
+            </div>
+          </div>
+        )}
         {safe && (
           <div className="shade" onClick={() => safety(false)}>
             <div
@@ -1310,8 +1577,8 @@ export function App() {
               <p>{t(...copy.restoreVerifiesTheManifestAndWrites)}</p>
               <p>
                 {t(
-                  "reports omit raw logs and paths. review backups before sharing.",
-                  "в отчёте нет исходных логов и путей. проверьте копии перед отправкой.",
+                  "Reports omit raw logs and paths. Review backups before sharing.",
+                  "В отчёте нет исходных логов и путей. Проверьте копии перед отправкой.",
                 )}
               </p>
               <button
@@ -1325,7 +1592,7 @@ export function App() {
                 <I.CaretRight />
               </button>
               <button onClick={() => safety(false)}>
-                {t("close", "закрыть")}
+                {t("Close", "Закрыть")}
               </button>
             </div>
           </div>

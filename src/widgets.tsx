@@ -1,7 +1,7 @@
 import { copy } from "./locales";
 import { useState, useEffect, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { size, sample, type Log, firstDifference } from "./model";
+import { size, sample, memoryPair, type Log, firstDifference } from "./model";
 import * as I from "./icons";
 export type T = (en: string, ru: string) => string;
 export function Row({
@@ -39,13 +39,18 @@ export function Section({
 }
 export function Gauge({
   score,
+  completed = 0,
+  total = 9,
   onClick,
   t,
 }: {
   score: number | null;
+  completed?: number;
+  total?: number;
   onClick: () => void;
   t: T;
 }) {
+  const arc = score ?? (completed * 100) / total;
   return (
     <button
       className="gauge"
@@ -63,7 +68,7 @@ export function Gauge({
           opacity=".12"
           fill="none"
         />
-        {score != null && score > 0 && (
+        {arc > 0 && (
           <circle
             className="arc"
             cx="80"
@@ -74,13 +79,15 @@ export function Gauge({
             strokeLinecap="round"
             fill="none"
             strokeDasharray={String(2 * Math.PI * 72)}
-            strokeDashoffset={2 * Math.PI * 72 * (1 - score / 100)}
+            strokeDashoffset={2 * Math.PI * 72 * (1 - arc / 100)}
             transform="rotate(-90 80 80)"
           />
         )}
       </svg>
-      <strong>{score ?? "-"}</strong>
-      <small>{t(...copy.outOf100)}</small>
+      <strong>{score ?? completed}</strong>
+      <small>
+        {score == null ? t("of ", "из ") + total : t(...copy.outOf100)}
+      </small>
     </button>
   );
 }
@@ -88,10 +95,12 @@ export function Monitor({
   t,
   interval,
   compact = false,
+  ram,
 }: {
   t: T;
   interval: number;
   compact?: boolean;
+  ram?: number;
 }) {
   const [data, set] = useState<ReturnType<typeof sample.parse>>();
   const [history, points] = useState<number[]>([]);
@@ -134,7 +143,7 @@ export function Monitor({
       tools={
         compact ? (
           <small>
-            {interval} {t("sec", "сек")}
+            {interval} {t("s", "с")}
           </small>
         ) : (
           <small>Mach · vm_stat · sysctl</small>
@@ -143,7 +152,7 @@ export function Monitor({
     >
       <div className="flow monitor">
         <div>
-          <small>cpu</small>
+          <small>CPU</small>
           <h2>{history.length ? history.at(-1) + "%" : "-"}</h2>
         </div>
         <svg className="graph" viewBox="0 0 300 60" preserveAspectRatio="none">
@@ -161,25 +170,76 @@ export function Monitor({
           ))}
         </svg>
       </div>
-      <Row
-        name={compact ? t("free ram", "свободно ram") : t(...copy.freePagesRam)}
-      >
-        {size(data?.free)}
-      </Row>
-      {!compact && <Row name="swap">{data?.swap || "-"}</Row>}
+      <Row name={<b>RAM ≈</b>}>{memoryPair(data?.memory.used, ram)}</Row>
+      {!compact && (
+        <>
+          <p>
+            {t(
+              "Estimate from anonymous, wired and compressed pages. Free pages alone do not indicate memory pressure.",
+              "Оценка по анонимным, закреплённым и сжатым страницам. Число свободных страниц само по себе не отражает нагрузку на память.",
+            )}
+          </p>
+          {Object.entries({
+            active: t("Active", "Активная"),
+            inactive: t("Inactive", "Неактивная"),
+            wired: t("Wired", "Закреплённая"),
+            compressed: t("Compressed", "Сжатая"),
+            free: t(...copy.freePagesRam),
+          }).map(([key, label]) => (
+            <Row key={key} name={label}>
+              {size(data?.memory[key])}
+            </Row>
+          ))}
+          <Row name="Swap">{size(data?.swap)}</Row>
+          <Row name={t("Memory pressure", "Нагрузка на память")}>
+            {data?.pressure === 1
+              ? t("Normal", "Нормальная")
+              : data?.pressure === 2
+                ? t("Warning", "Повышенная")
+                : data?.pressure === 4
+                  ? t("Critical", "Критическая")
+                  : "-"}
+          </Row>
+          <Row name={t("GPU load", "Загрузка GPU")}>
+            {t("Unavailable", "Недоступно")}
+          </Row>
+          <Row name={t("CPU temperature", "Температура CPU")}>
+            {t("Unavailable", "Недоступно")}
+          </Row>
+        </>
+      )}
       {!compact && (
         <Row name={t(...copy.freeSystemVolume)}>{size(data?.available)}</Row>
       )}
       <Row name={t(...copy.uptime)}>
         {data?.uptime != null
           ? Math.floor(data.uptime / 3600) +
-            " h " +
+            t(" h ", " ч ") +
             Math.floor((data.uptime % 3600) / 60) +
-            " min"
+            t(" min", " мин")
           : "-"}
       </Row>
     </Section>
   );
+}
+function logLabel(s: string, t: T) {
+  const keys: Record<string, string> = {
+    acpi: "ACPI",
+    usb: "USB",
+    gpu: "GPU",
+    efi: "EFI",
+    apfs: "APFS",
+    "oc:": "OC",
+    "ocb:": "OCB",
+    other: t("Other", "Прочее"),
+    sleep: t("Sleep", "Сон"),
+    wake: t("Wake", "Пробуждение"),
+    kernel: t("Kernel", "Ядро"),
+    panic: "Kernel panic",
+    audio: t("Audio", "Звук"),
+  };
+  const [group, keyword] = s.split(" | ");
+  return [keys[group] ?? group, keyword].filter(Boolean).join(" | ");
 }
 export function Logs({ logs, t }: { logs: Log[]; t: T }) {
   const [query, set] = useState(""),
@@ -200,7 +260,7 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
         tools={<small>{t(...copy.keywordMatchesNotCauses)}</small>}
       >
         {Object.entries(log.repeats).map(([k, v]) => (
-          <Row key={k} name={k}>
+          <Row key={k} name={logLabel(k, t)}>
             {v}
           </Row>
         ))}
@@ -252,22 +312,22 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
         {hit && (
           <div className="panel log-hint">
             <b>
-              {hit[0]} · {hit[1]}
+              {hit[0]} · {logLabel(hit[1], t)}
             </b>
             <p>
               {hit[3]
                 ? /timeout/i.test(hit[2])
                   ? t(
-                      "timeout. compare the preceding operation with a successful boot.",
-                      "время ожидания истекло. сравните предыдущую операцию с успешной загрузкой.",
+                      "Timeout. Compare the preceding operation with a successful boot.",
+                      "Время ожидания истекло. Сравните предыдущую операцию с успешной загрузкой.",
                     )
                   : t(
-                      "error keyword. check nearby lines and the first difference before changing settings.",
-                      "найдено ключевое слово ошибки. проверьте соседние события и первое отличие.",
+                      "Error keyword. Check nearby lines and the first difference before changing settings.",
+                      "Найдено ключевое слово ошибки. Проверьте соседние события и первое отличие.",
                     )
                 : t(
-                    "no error keyword on this line.",
-                    "в этой строке нет ключевых слов ошибки.",
+                    "No error keyword on this line.",
+                    "В этой строке нет ключевых слов ошибки.",
                   )}
             </p>
           </div>
@@ -281,7 +341,7 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
             >
               <small>{n}</small>
               <b>
-                {alert && <I.WarningCircle />} {k}
+                {alert && <I.WarningCircle />} {logLabel(k, t)}
               </b>
               <code>{s}</code>
             </button>

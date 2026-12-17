@@ -783,7 +783,7 @@ dependencies = [
 
 [[package]]
 name = "evy-core"
-version = "0.1.1"
+version = "0.2.0-alpha.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "evytools"
-version = "0.1.1"
+version = "0.2.0-alpha.1"
 dependencies = [
  "anyhow",
  "cc",

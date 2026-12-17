@@ -30,7 +30,7 @@ pub fn parse(bytes: &[u8]) -> Trace {
             .iter()
             .find(|k| lower.contains(**k));
         if let Some(key) = issue {
-            *out.repeats.entry(format!("{group} / {key}")).or_default() += 1;
+            *out.repeats.entry(format!("{group} | {key}")).or_default() += 1;
         }
         if out.lines.len() < 10000 {
             out.lines
@@ -43,5 +43,5 @@ pub fn parse(bytes: &[u8]) -> Trace {
 fn malformed() {
     let t = parse(b"OC: failed\nOC: failed\n\xff");
     assert_eq!(t.total, 3);
-    assert_eq!(t.repeats["oc: / failed"], 2);
+    assert_eq!(t.repeats["oc: | failed"], 2);
 }

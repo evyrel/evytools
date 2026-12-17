@@ -1,6 +1,13 @@
 import { expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { diagnose, machine, firstDifference, size } from "../src/model";
+import {
+  diagnose,
+  machine,
+  firstDifference,
+  size,
+  review,
+  memoryPair,
+} from "../src/model";
 import { Gauge } from "../src/widgets";
 import { names, messages, copy } from "../src/locales";
 test("unknown results carry no penalty", () => {
@@ -17,7 +24,7 @@ test("unknown results carry no penalty", () => {
     cores: "",
     stamp: 0,
   });
-  expect(diagnose(v)).toMatchObject({ score: 50, known: 2, failed: 1 });
+  expect(diagnose(v)).toMatchObject({ score: null, known: 2, failed: 1 });
   expect(size(null)).toBe("-");
   expect(size(0)).toBe("0 B");
   expect(size(1073741824)).toBe("1 GiB");
@@ -33,7 +40,7 @@ test("localized score opens checks", () => {
       }}
     />,
   );
-  screen.getByRole("button", { name: "открыть проверки" }).click();
+  screen.getByRole("button", { name: "Открыть проверки" }).click();
   expect(clicked).toBe(true);
   for (const pair of [
     ...names,
@@ -49,4 +56,85 @@ test("compare ignores time prefix", () => {
       { total: 1, lines: [[1, "oc", "00:045 OC", false]], repeats: {} },
     ),
   ).toBe(-1);
+});
+test("a partial scan cannot return a perfect score", () => {
+  const m = machine.parse({
+    cpu: "",
+    os: "15",
+    arch: "x86_64",
+    groups: {},
+    nvram: null,
+    ram: "",
+    threads: "",
+    cores: "",
+    stamp: 0,
+    disks: [
+      {
+        id: "disk0",
+        parent: "",
+        format: "GPT",
+        bytes: 1,
+        mounted: false,
+        uuid: "",
+        smart: "Verified",
+        external: false,
+        free: null,
+        fs: "",
+      },
+    ],
+  });
+  expect(diagnose(m)).toMatchObject({
+    score: null,
+    known: 3,
+    pending: 6,
+    failed: 0,
+  });
+  const r = review.parse({
+    version: null,
+    files: {
+      "BOOT/BOOTx64.efi": "a",
+      "OC/OpenCore.efi": "b",
+      "OC/config.plist": "c",
+    },
+    issues: [],
+    entries: [],
+    acpi: [],
+    kexts: [],
+  });
+  expect(diagnose(m, r)).toMatchObject({ score: 100, known: 7, applicable: 7 });
+  r.acpi.push(["test", "SSDT", 1, true]);
+  r.kexts.push({
+    name: "A.kext",
+    id: "a",
+    arch: "",
+    deps: [],
+    enabled: true,
+    min: "",
+    version: "",
+  });
+  expect(diagnose(m, r)).toMatchObject({ score: 100, known: 9 });
+  r.acpi[0][3] = false;
+  expect(diagnose(m, r)).toMatchObject({ score: 89, failed: 1 });
+  m.disks = null;
+  expect(diagnose(m, r)).toMatchObject({ score: null, pending: 1 });
+});
+test("memory units use binary scaling", () => {
+  expect(memoryPair(8.2 * 2 ** 30, 16 * 2 ** 30)).toBe("8.2 | 16 GiB");
+  expect(memoryPair(undefined, 2 ** 30)).toBe("-");
+  expect(memoryPair(3, 2)).toBe("-");
+  expect(size(2 ** 20)).toBe("1 MiB");
+});
+test("localized copy preserves technical spelling", () => {
+  for (const pair of [
+    ...names,
+    ...Object.values(copy),
+    ...Object.values(messages),
+  ]) {
+    for (const value of pair) {
+      expect(value).not.toMatch(
+        /\b(?:efi|acpi|nvram|usb|cpu|gpu|ram|vram|zip|txt|MacOS|Opencore|Kext)\b| \/ /u,
+      );
+      expect(value).toMatch(/^(?:[A-ZА-ЯЁ]|macOS|ocvalidate|kext)/u);
+    }
+  }
 });

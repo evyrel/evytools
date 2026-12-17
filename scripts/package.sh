@@ -21,7 +21,15 @@ mount=$(mktemp -d "$TMPDIR/verify.XXXXXX")
 hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount" "$image"
 trap 'hdiutil detach "$mount"' EXIT
 diff -qr "$stage/evytools.app" "$mount/evytools.app"
-ditto "$mount/evytools.app" "$dest/app/evytools.app"
+installed="$dest/$version/evytools.app"
+test ! -e "$installed"
+ditto "$mount/evytools.app" "$installed"
+diff -qr "$bundle" "$installed"
+cmp src-tauri/icons/icon.icns "$installed/Contents/Resources/icon.icns"
+# Leave any existing app bundle intact while it may still be running.
+if [[ ! -e "$dest/app/evytools.app" ]]; then
+  ditto "$installed" "$dest/app/evytools.app"
+fi
 cp "$image" "$dest/dmg/evytools.dmg"
 cd "$dest/$version"
 shasum -a 256 evytools-x86_64.dmg >sha256sums.txt
