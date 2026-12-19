@@ -21,6 +21,7 @@ type Response = Result<Value, String>;
 struct Session {
     storage: Option<Storage>,
     tree: Option<Tree>,
+    recorder: Option<evy_core::monitor::Recorder>,
 }
 #[derive(Default)]
 struct State {
@@ -38,6 +39,8 @@ struct Preferences {
     glass: bool,
     interval: u8,
     history: bool,
+    #[serde(default)]
+    metrics: bool,
     #[serde(default)]
     dense: bool,
     #[serde(default)]
@@ -121,8 +124,30 @@ fn cancel(state: tauri::State<'_, State>) {
     state.signal.notify_waiters();
 }
 #[tauri::command]
-async fn sample() -> system::Sample {
-    system::sample().await
+async fn sample(state: tauri::State<'_, State>) -> Response {
+    let reading = system::sample().await;
+    let mut value = encode(&reading)?;
+    if let Ok(mut session) = state.session.try_lock()
+        && let Some(store) = session.storage.clone()
+        && let Some(recorder) = session.recorder.as_mut()
+        && !cfg!(feature = "visual-qa")
+    {
+        value["write_failed"] = json!(recorder.record(&store, &reading, evy_core::now()).is_err());
+    }
+    Ok(value)
+}
+#[tauri::command]
+async fn averages(state: tauri::State<'_, State>) -> Response {
+    let store = state
+        .session
+        .try_lock()
+        .map_err(|_| "busy")?
+        .storage
+        .clone()
+        .ok_or("storage")?;
+    tokio::task::spawn_blocking(move || encode(store.averages(evy_core::now()).map_err(error)?))
+        .await
+        .map_err(|_| "storage")?
 }
 fn encode<T: Serialize>(v: T) -> Response {
     serde_json::to_value(v).map_err(|_| "format".into())
@@ -228,6 +253,7 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
             motion: false,
             glass: true,
             history: false,
+            metrics: false,
             dense: false,
             large: false,
             dim: false,
@@ -250,6 +276,10 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
         && storage.last("page").map_err(error)?.is_none()
         && storage.last("scan").map_err(error)?.is_none();
     let backups = Tree::list(&storage).map_err(error)?;
+    s.recorder = prefs
+        .as_ref()
+        .filter(|p| p.metrics)
+        .map(|_| Default::default());
     s.storage = Some(storage);
     s.tree = None;
     Ok(
@@ -284,6 +314,9 @@ async fn run(
             store
                 .save("settings", &json!(prefs).to_string())
                 .map_err(error)?;
+            if prefs.metrics != s.recorder.is_some() {
+                s.recorder = prefs.metrics.then(Default::default);
+            }
         }
         Action::Scan { full } => {
             let machine = tokio::select! {m=system::scan(full)=>m,_=state.signal.notified()=>return Err("cancel".into())};
@@ -533,7 +566,7 @@ fn main() {
                 })?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![run, sample, cancel])
+        .invoke_handler(tauri::generate_handler![run, sample, averages, cancel])
         .on_window_event(|w, event| {
             if matches!(event, tauri::WindowEvent::CloseRequested { .. })
                 && !w.is_fullscreen().unwrap_or(true)

@@ -1,6 +1,6 @@
 # interface | интерфейс
 
-evytools 0.2.0-alpha.2 · macOS · 1240 x 800
+evytools 0.2.0-alpha.3 (overview, diagnostics, hardware, settings) · 0.2.0-alpha.2 (other views) · macOS · 1240 x 800
 
 native app captures with hardware details, identifiers and local paths hidden before capture. the EFI, kext, ACPI and boot views show the import workflow.
 
@@ -47,3 +47,7 @@ native app captures with hardware details, identifiers and local paths hidden be
 | settings · настройки |  |
 | --- | --- |
 | ![settings · настройки](assets/screenshots/settings.webp) |  |
+
+| мониторинг | запись показателей |
+| --- | --- |
+| ![мониторинг](assets/screenshots/hardware-ru.webp) | ![настройки](assets/screenshots/settings-ru.webp) |

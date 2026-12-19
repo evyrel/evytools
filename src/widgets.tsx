@@ -1,7 +1,14 @@
 import { copy } from "./locales";
 import { useState, useEffect, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { size, sample, memoryPair, type Log, firstDifference } from "./model";
+import {
+  size,
+  averages,
+  sample,
+  memoryPair,
+  type Log,
+  firstDifference,
+} from "./model";
 import * as I from "./icons";
 export type T = (en: string, ru: string) => string;
 export function Row({
@@ -91,6 +98,75 @@ export function Gauge({
     </button>
   );
 }
+function Readings({ t }: { t: T }) {
+  const [rows, setRows] = useState<ReturnType<typeof averages.parse>>();
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const percentage = (n: number | null) =>
+    n === null ? "-" : Math.round(n) + "%";
+  async function refresh() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      setRows(averages.parse(await invoke("averages")));
+    } catch {
+      setFailed(true);
+      setRows(undefined);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <>
+      <button disabled={loading} onClick={refresh}>
+        {t("7-day history", "История за 7 дней")}
+      </button>
+      {failed && (
+        <p role="alert">
+          {t(
+            "Cannot read history. Try again.",
+            "Не удалось прочитать историю. Повторите попытку.",
+          )}
+        </p>
+      )}
+      {rows &&
+        (rows.length === 0 ? (
+          <p>
+            {t(
+              "No readings yet. Enable recording in settings and keep the overview or hardware page open.",
+              "Замеров пока нет. Включите запись в настройках и оставьте открытым обзор или раздел оборудования.",
+            )}
+          </p>
+        ) : (
+          <>
+            <p>
+              {t(
+                "24-hour averages ending at the time shown. CPU | GPU | RAM",
+                "Средние за 24 часа до указанного времени. CPU | GPU | RAM",
+              )}
+            </p>
+            {rows.map((row) => (
+              <Row
+                key={row.stamp}
+                name={new Date(row.stamp * 1000).toLocaleString(
+                  t("en-GB", "ru-RU"),
+                  {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  },
+                )}
+              >
+                {percentage(row.cpu)} | {percentage(row.gpu)} | {size(row.ram)}
+              </Row>
+            ))}
+          </>
+        ))}
+    </>
+  );
+}
+
 export function Monitor({
   t,
   interval,
@@ -201,8 +277,16 @@ export function Monitor({
                   : "-"}
           </Row>
           <Row name={t("GPU load", "Загрузка GPU")}>
-            {t("Unavailable", "Недоступно")}
+            {data?.gpu == null
+              ? t("Unavailable", "Недоступно")
+              : data.gpu + "%"}
           </Row>
+          {data?.write_failed && (
+            <p role="alert">
+              {t("Cannot save readings", "Не удалось сохранить показатели")}
+            </p>
+          )}
+          <Readings t={t} />
           <Row name={t("CPU temperature", "Температура CPU")}>
             {t("Unavailable", "Недоступно")}
           </Row>

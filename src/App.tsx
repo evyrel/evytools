@@ -49,6 +49,7 @@ const defaults: M.Prefs = {
   motion: true,
   interval: 5,
   history: true,
+  metrics: false,
   dense: false,
   large: false,
   dim: false,
@@ -137,6 +138,7 @@ export function App() {
     nextRedo: M.Edit[] = [],
   ): Promise<boolean> {
     const kind = action.kind;
+    if (kind === "scan") system(undefined);
     working(kind);
     tell("");
     error(false);
@@ -563,6 +565,7 @@ export function App() {
       | "motion"
       | "glass"
       | "history"
+      | "metrics"
       | "dense"
       | "large"
       | "dim",
@@ -947,7 +950,12 @@ export function App() {
                 <Row name={m?.arch || unknown}>{status(d.tests[0][1])}</Row>
                 <Row name="macOS">{status(d.tests[1][1])}</Row>
               </Section>
-              <Monitor ram={Number(m?.ram)} t={t} interval={p.interval} />
+              <Monitor
+                key={root}
+                ram={Number(m?.ram)}
+                t={t}
+                interval={p.interval}
+              />
             </>
           )}
           {page === 6 && (
@@ -1343,6 +1351,13 @@ export function App() {
           </Section>
           <Section title={name(5)}>
             {togglePreference("history", t(...copy.saveScanCounts))}
+            {togglePreference(
+              "metrics",
+              t(
+                "Keep CPU, GPU and RAM readings for 7 days",
+                "Хранить показатели CPU, GPU и RAM 7 дней",
+              ),
+            )}
             <Row name={t(...copy.monitorInterval)}>
               <select
                 value={p.interval}
@@ -1371,7 +1386,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">0.2.0-alpha.2</Row>
+            <Row name="evytools">0.2.0-alpha.3</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />

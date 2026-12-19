@@ -62,6 +62,7 @@ test("a partial scan cannot return a perfect score", () => {
     cpu: "",
     os: "15",
     arch: "x86_64",
+    full: true,
     groups: {},
     nvram: null,
     ram: "",
@@ -77,6 +78,7 @@ test("a partial scan cannot return a perfect score", () => {
         mounted: false,
         uuid: "",
         smart: "Verified",
+        physical: true,
         external: false,
         free: null,
         fs: "",
@@ -102,6 +104,27 @@ test("a partial scan cannot return a perfect score", () => {
     kexts: [],
   });
   expect(diagnose(m, r)).toMatchObject({ score: 100, known: 7, applicable: 7 });
+  expect(diagnose({ ...m, full: false }, r).score).toBeNull();
+  const drive = m.disks![0];
+  const second = { ...drive, id: "disk1" };
+  const withDisks = (...disks: (typeof drive)[]) =>
+    diagnose({ ...m, disks }, r).score;
+  expect(withDisks()).toBeNull();
+  expect(withDisks({ ...drive, physical: false })).toBeNull();
+  expect(withDisks(drive, { ...second, physical: null })).toBeNull();
+  expect(withDisks(drive, { ...second, smart: "" })).toBeNull();
+  expect(withDisks(drive, { ...second, smart: "Not Supported" })).toBeNull();
+  expect(withDisks(drive, { ...second, smart: "Failing" })).toBe(86);
+  expect(withDisks(drive, { ...second, physical: false, smart: "" })).toBe(100);
+  expect(withDisks(drive, { ...second, parent: "disk0", smart: "" })).toBe(100);
+  expect(diagnose({ ...m, os: "15.invalid" }, r).score).toBeNull();
+  r.issues.push(["plist", "OC/Kexts/Bad.kext/Contents/Info.plist"]);
+  expect(
+    diagnose(m, r)
+      .tests.slice(5, 8)
+      .map(([, result]) => result),
+  ).toEqual([true, null, false]);
+  r.issues.pop();
   r.acpi.push(["test", "SSDT", 1, true]);
   r.kexts.push({
     name: "A.kext",

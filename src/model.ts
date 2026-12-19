@@ -9,6 +9,7 @@ export const prefs = z.object({
   motion: bool,
   compact: bool,
   history: bool,
+  metrics: bool.default(false),
   dense: bool.default(false),
   large: bool.default(false),
   dim: bool.default(false),
@@ -32,6 +33,7 @@ export const machine = z.object({
   ram: str,
   os: str,
   arch: str,
+  full: bool.default(false),
   stamp: num,
   disks: z
     .array(
@@ -45,6 +47,7 @@ export const machine = z.object({
         uuid: str,
         model: str.default(""),
         smart: str,
+        physical: bool.nullish(),
         external: bool.nullable(),
         free: num.nullable(),
         fs: str,
@@ -107,7 +110,20 @@ export const review = z.object({
   ),
   acpi: z.array(z.tuple([str, str, num, bool])),
 });
+export const averages = z
+  .array(
+    z.object({
+      stamp: num.int().nonnegative(),
+      count: num.int().positive(),
+      cpu: num.min(0).max(100).nullable(),
+      gpu: num.min(0).max(100).nullable(),
+      ram: num.nonnegative().nullable(),
+    }),
+  )
+  .max(7);
 export const sample = z.object({
+  gpu: num.min(0).max(100).nullish(),
+  write_failed: bool.optional(),
   ticks: z.array(num),
   memory: z.record(str, num),
   pressure: num.nullable(),
@@ -138,12 +154,23 @@ export const size = (n?: number | null) => {
     ["B", "KiB", "MiB", "GiB", "TiB"][i]
   );
 };
+function smartResult(disks: Machine["disks"] | undefined) {
+  const drives = disks?.filter((d) => !d.parent && d.physical !== false);
+  if (!drives?.length) return undefined;
+  if (drives.some((d) => d.physical && d.smart === "Failing")) return false;
+  return drives.every((d) => d.physical && d.smart === "Verified")
+    ? true
+    : undefined;
+}
+
 export function diagnose(m?: Machine, r?: Review) {
   const config =
     r &&
     !!r.files["OC/config.plist"] &&
-    !r.issues.some(([k]) =>
-      ["dictionary", "array", "enabled", "path", "plist"].includes(k),
+    !r.issues.some(
+      ([k, path]) =>
+        ["dictionary", "array", "enabled", "path"].includes(k) ||
+        (k === "plist" && path === "OC/config.plist"),
     );
   const optional = config ? null : undefined;
   const tests: [string, boolean | undefined | null, string][] = [
@@ -152,16 +179,14 @@ export function diagnose(m?: Machine, r?: Review) {
       m?.arch ? m.arch === "x86_64" : undefined,
       m?.arch || "sysctl",
     ],
-    ["macOS", m?.os ? parseInt(m.os) >= 12 : undefined, m?.os || "sw_vers"],
     [
-      "SMART",
-      m?.disks?.some((d) => d.smart === "Failing")
-        ? false
-        : m?.disks?.some((d) => d.smart === "Verified")
-          ? true
-          : undefined,
-      "diskutil",
+      "macOS",
+      m && /^\d+(\.\d+){0,2}$/.test(m.os)
+        ? parseInt(m.os, 10) >= 12
+        : undefined,
+      m?.os || "sw_vers",
     ],
+    ["SMART", smartResult(m?.disks), "diskutil"],
     ["EFI", r ? !!r.files["BOOT/BOOTx64.efi"] : undefined, "BOOT/BOOTx64.efi"],
     [
       "OpenCore",
@@ -174,7 +199,9 @@ export function diagnose(m?: Machine, r?: Review) {
       "kext",
       r?.issues.some(
         ([k, path]) =>
-          ["dependency", "unlisted"].includes(k) || path.includes(".kext"),
+          ["dependency", "unlisted"].includes(k) ||
+          path.startsWith("OC/Kexts/") ||
+          path.includes(".kext"),
       )
         ? false
         : r?.kexts.length
@@ -202,7 +229,7 @@ export function diagnose(m?: Machine, r?: Review) {
     pending,
     passed: known.length - failed,
     score:
-      pending === 0 && applicable > 0
+      m?.full && pending === 0 && applicable > 0
         ? Math.round((100 * (applicable - failed)) / applicable)
         : null,
   };

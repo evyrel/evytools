@@ -1,13 +1,13 @@
 {
   "name": "evytools",
-  "version": "0.2.0-alpha.2",
+  "version": "0.2.0-alpha.3",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "vitest run",
+    "test": "vitest run --pool=threads",
     "lint": "eslint src tests",
     "tauri": "tauri",
     "ui": "playwright test"

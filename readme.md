@@ -22,7 +22,7 @@
 
 ## english
 
-**0.2.0-alpha.2 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.2.0-alpha.3 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
 
 ### installation and requirements
 
@@ -34,7 +34,9 @@ the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.3. earlier
 
 ### interface
 
-the ring shows completed checks until all required results are available. select it to inspect the evidence. the side panel shows boot information, CPU load, estimated RAM use in GiB and recent events. CPU load appears after two samples. a dash means a reading is unavailable.
+the ring shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the side panel shows boot information, CPU load, estimated RAM use in GiB and recent events. CPU load appears after two samples. a dash means a reading is unavailable.
+
+enable 7-day recording in settings to save up to one reading per minute while the overview or hardware page is visible. open hardware and select **7-day history** for daily averages. GPU load is the highest reported device percentage. missing readings are excluded. recording is off by default.
 
 open help to revisit the first-launch introduction. use the appearance settings for larger text, compact rows or darker glass. press **⌘K** to find a tool or an offline guide. use the sidebar to switch between the hardware overview, disk layout, EFI inspector and boot logs. settings control language, motion, sidebar size and scan history. advanced mode reveals raw fields, disk identifiers and reported mount paths. turn off transparency and motion in settings if needed.
 
@@ -83,7 +85,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 0.2.0-alpha.2 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
+**предварительная версия 0.2.0-alpha.3 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
 
 ### установка и требования
 
@@ -95,7 +97,9 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ### интерфейс
 
-кольцо показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на кольцо, чтобы изучить их. справа показаны загрузчик, загрузка CPU, оценка занятой RAM в GiB и последние события. для расчёта загрузки CPU нужны два замера. дефис означает отсутствие данных.
+кольцо показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на кольцо, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. справа показаны загрузчик, загрузка CPU, оценка занятой RAM в GiB и последние события. для расчёта загрузки CPU нужны два замера. дефис означает отсутствие данных.
+
+в настройках можно включить запись CPU, GPU и RAM за 7 дней. пока открыт обзор или раздел оборудования, сохраняется до одного замера в минуту. в разделе оборудования нажмите **история за 7 дней**, чтобы увидеть средние за каждые сутки. для GPU берётся максимальная загрузка среди доступных устройств. пропуски не учитываются. по умолчанию запись выключена.
 
 в справке можно заново открыть знакомство с приложением. в настройках оформления доступны увеличенный текст, компактные строки и затемнение стекла. нажмите **⌘K** для поиска инструментов и справки. в боковом меню доступны обзор оборудования, структура дисков, проверка EFI и журналы загрузки. в настройках можно сменить язык, настроить анимацию, ширину меню и историю сканирования. расширенный режим показывает имена полей, идентификаторы дисков и доступные точки монтирования. анимацию и прозрачность можно отключить.
 

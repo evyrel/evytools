@@ -43,6 +43,7 @@ impl Storage {
         );
         tx.execute_batch("CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY,stamp INTEGER NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS by_kind ON entries(kind,id); PRAGMA user_version=1;")?;
+        crate::monitor::prepare(&tx, now())?;
         tx.commit()?;
         ensure!(
             db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))? == "ok",
@@ -52,8 +53,14 @@ impl Storage {
     }
     pub fn dir(&self, name: &str) -> Result<PathBuf> {
         let mut p = self.root.clone();
+        let root = p.symlink_metadata()?;
         ensure!(
-            p.canonicalize()? == p && p.metadata()?.ino() == self.inode,
+            root.is_dir()
+                && root.dev() == self.device
+                && root.ino() == self.inode
+                && root.uid() == unsafe { libc::geteuid() }
+                && root.mode() & 0o022 == 0
+                && p.canonicalize()? == p,
             "offline"
         );
         for part in name.split('/') {
@@ -76,7 +83,7 @@ impl Storage {
         }
         Ok(p)
     }
-    fn connect(&self) -> Result<Connection> {
+    pub(crate) fn connect(&self) -> Result<Connection> {
         let path = self.dir("data/database")?.join("evytools.sqlite");
         for suffix in ["", "-journal", "-wal", "-shm"] {
             if let Ok(m) = fs::symlink_metadata(format!("{}{suffix}", path.display())) {
@@ -169,7 +176,14 @@ mod tests {
         assert_eq!(Storage::open(&p)?.last("settings")?.as_deref(), Some("en"));
         assert!(s.reserve(u64::MAX).is_err());
         assert!(s.dir("../bad").is_err());
+        let mut wrong_device = s.clone();
+        wrong_device.device ^= 1;
+        assert!(wrong_device.dir("unexpected").is_err());
+        assert!(!p.join("evytools/unexpected").exists());
         fs::rename(p.join("evytools"), p.join("gone"))?;
+        fs::create_dir(p.join("evytools"))?;
+        assert!(s.dir("unexpected").is_err());
+        assert!(!p.join("evytools/unexpected").exists());
         assert!(s.save("scan", "1").is_err());
         Ok(())
     }

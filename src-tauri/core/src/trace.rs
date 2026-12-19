@@ -13,11 +13,19 @@ pub fn parse(bytes: &[u8]) -> Trace {
         lines: vec![],
     };
     for (i, raw) in bytes.split(|b| *b == b'\n').enumerate() {
+        let raw = raw.strip_suffix(b"\r").unwrap_or(raw);
         if raw.is_empty() {
             continue;
         }
         out.total += 1;
-        let s = String::from_utf8_lossy(&raw[..raw.len().min(1024)]);
+        let prefix = &raw[..raw.len().min(1024)];
+        let end = match std::str::from_utf8(prefix) {
+            Err(error) if error.error_len().is_none() && raw.len() > prefix.len() => {
+                error.valid_up_to()
+            }
+            _ => prefix.len(),
+        };
+        let s = String::from_utf8_lossy(&prefix[..end]);
         let lower = s.to_ascii_lowercase();
         let group = [
             "panic", "sleep", "wake", "acpi", "kernel", "usb", "gpu", "audio", "oc:", "ocb:",
@@ -39,6 +47,16 @@ pub fn parse(bytes: &[u8]) -> Trace {
     }
     out
 }
+#[test]
+fn windows_lines_and_multibyte_boundary() {
+    let input = format!("OC: failed\r\n\r\n{}я\r\n", "a".repeat(1023));
+    let t = parse(input.as_bytes());
+    assert_eq!(t.total, 2);
+    assert_eq!(t.lines[0].2, "OC: failed");
+    assert_eq!(t.lines[1].0, 3);
+    assert_eq!(t.lines[1].2, "a".repeat(1023));
+}
+
 #[test]
 fn malformed() {
     let t = parse(b"OC: failed\nOC: failed\n\xff");

@@ -1,5 +1,15 @@
 # changelog
 
+## 0.2.0-alpha.3 · 2026-12-20 · preview
+
+- show GPU load when available and add optional 7-day CPU, GPU and RAM history in SQLite
+- withhold the score after quick or cancelled scans and incomplete SMART readings
+- distinguish invalid kext metadata from a damaged config.plist
+- normalize CRLF boot logs for comparison and preserve UTF-8 at the preview boundary
+- verify the storage device before creating directories
+
+добавлены показания GPU и запись CPU, GPU и RAM за 7 дней по выбору пользователя. быстрый и отменённый сканы больше не дают итоговый балл. исправлены проверка SMART, классификация ошибок kext, сравнение журналов и проверка тома хранилища.
+
 ## 0.2.0-alpha.2 · 2026-12-17 · preview
 
 - recheck mounted EFI partitions before import or opening Finder

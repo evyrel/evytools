@@ -1,4 +1,5 @@
 pub mod efi;
+pub mod monitor;
 pub mod storage;
 pub mod system;
 pub mod trace;

@@ -32,10 +32,16 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
         "`;document.head.appendChild(style)}"
         "for(const e of document.querySelectorAll('.content :is(b,span,summary,div,h2,small)')){"
         "if(getComputedStyle(e).visibility==='hidden'&&getComputedStyle(e.parentElement).visibility==='visible'&&e.offsetWidth&&e.offsetHeight)e.classList.add('capture-mask')}"
+        "document.querySelector('.page-4 .monitor')?.closest('section')?.scrollIntoView({block:'start'});"
         "return document.getElementById('capture-style').sheet.cssRules.length>3})()";
         script = [NSString stringWithFormat:@"%@ && %@", privacy, script];
     }
     [view evaluateJavaScript:script completionHandler:^(id ready, NSError *err) {
+        if (retry && retry % 20 == 0) {
+            [view evaluateJavaScript:@"[document.visibilityState,!!document.querySelector('.refresh'),!!document.querySelector('[role=status]'),!!document.querySelector('.content'),document.fonts.status]" completionHandler:^(id state, NSError *failure) {
+                if (!failure) NSLog(@"capture readiness %@, script error %ld", [state componentsJoinedByString:@","], (long)err.code);
+            }];
+        }
         if (err || ![ready boolValue] || !waiting) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (i == 0 && [ready boolValue] ? 5500 : (i == 7 ? 3200 : 700))*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 inspect(view,i,retry+1,waiting || (!err && [ready boolValue]));

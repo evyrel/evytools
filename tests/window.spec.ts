@@ -14,6 +14,16 @@ for (const [width, height] of [
             _cmd: string,
             { action }: { action?: { kind: string } } = {},
           ) => {
+            if (_cmd === "averages")
+              return [
+                {
+                  stamp: 172800,
+                  count: 2,
+                  cpu: 16,
+                  gpu: null,
+                  ram: 1073741824,
+                },
+              ];
             if (action?.kind === "start")
               return { path: "/fixture", prefs: null, backups: [] };
             if (action?.kind === "scan")
@@ -75,6 +85,10 @@ for (const [width, height] of [
     for (let i = 0; i < 19; i++) {
       const button = page.locator("nav button").nth(i);
       await button.click();
+      if (i === 7) {
+        await page.getByRole("button", { name: "7-day history" }).click();
+        await expect(page.getByText("16% | - | 1 GiB")).toBeVisible();
+      }
       await expect(button).toHaveAttribute("aria-current", "page");
       await expect(page.locator("h1")).toHaveText(
         (await button.getAttribute("title"))!,
@@ -87,6 +101,9 @@ for (const [width, height] of [
     await page.keyboard.press("Meta+k");
     await page.getByRole("dialog").getByRole("textbox").fill("settings");
     await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("switch", { name: /Keep CPU/ }),
+    ).toHaveAttribute("aria-checked", "false");
     await page.getByRole("combobox").first().selectOption("ru");
     await expect(page.locator("h1")).toHaveText("Настройки");
     for (let i = 0; i < 19; i++) {

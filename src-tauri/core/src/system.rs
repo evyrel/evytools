@@ -60,6 +60,7 @@ pub struct Disk {
     pub uuid: String,
     pub model: String,
     pub smart: String,
+    pub physical: Option<bool>,
     pub external: Option<bool>,
     pub free: Option<u64>,
     pub fs: String,
@@ -118,6 +119,11 @@ pub async fn disks() -> Result<Vec<Disk>> {
             row.model = string(&v, "MediaName");
             row.mount = string(&v, "MountPoint");
             row.mounted = !row.mount.is_empty();
+            row.physical = match string(&v, "VirtualOrPhysical").as_str() {
+                "Physical" => Some(true),
+                "Virtual" => Some(false),
+                _ => None,
+            };
             row.smart = string(&v, "SMARTStatus");
             row.fs = string(&v, "FilesystemType");
             if let Some(d) = v.as_dictionary() {
@@ -130,6 +136,7 @@ pub async fn disks() -> Result<Vec<Disk>> {
 }
 #[derive(Serialize, Default)]
 pub struct Machine {
+    full: bool,
     cpu: String,
     cores: String,
     threads: String,
@@ -318,6 +325,7 @@ pub async fn scan(full: bool) -> Machine {
         }
     }
     Machine {
+        full,
         cpu,
         cores,
         threads,
@@ -331,10 +339,11 @@ pub async fn scan(full: bool) -> Machine {
         power,
     }
 }
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 pub struct Sample {
-    ticks: Vec<u64>,
-    memory: BTreeMap<String, u64>,
+    pub(crate) gpu: Option<u64>,
+    pub(crate) ticks: Vec<u64>,
+    pub(crate) memory: BTreeMap<String, u64>,
     pressure: Option<u8>,
     swap: Option<u64>,
     uptime: Option<u64>,
@@ -411,8 +420,37 @@ user 20"
         1
     );
 }
+async fn gpu_load() -> Option<u64> {
+    let (ok, bytes) = command(
+        "/usr/sbin/ioreg",
+        &["-ar", "-c", "IOAccelerator", "-d", "1"],
+        3,
+    )
+    .await
+    .ok()?;
+    if !ok {
+        return None;
+    }
+    let devices = Value::from_reader(Cursor::new(bytes)).ok()?;
+    devices
+        .as_array()?
+        .iter()
+        .filter_map(|device| {
+            let stats = device
+                .as_dictionary()?
+                .get("PerformanceStatistics")?
+                .as_dictionary()?;
+            stats
+                .get("Device Utilization %")?
+                .as_unsigned_integer()
+                .filter(|n| *n <= 100)
+        })
+        .max()
+}
+
 pub async fn sample() -> Sample {
-    let (vm, swap, boot, df, pressure) = tokio::join!(
+    let (gpu, vm, swap, boot, df, pressure) = tokio::join!(
+        gpu_load(),
         text("/usr/bin/vm_stat", &[]),
         text("/usr/sbin/sysctl", &["-n", "vm.swapusage"]),
         text("/usr/sbin/sysctl", &["-n", "kern.boottime"]),
@@ -437,6 +475,7 @@ pub async fn sample() -> Sample {
         )
     };
     Sample {
+        gpu,
         ticks: if status == 0 {
             buf.map(u64::from).to_vec()
         } else {

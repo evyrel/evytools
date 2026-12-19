@@ -109,6 +109,11 @@ async fn native_sources() -> Result<()> {
     let data = serde_json::to_value(scan)?;
     let sample = serde_json::to_value(evy_core::system::sample().await)?;
     assert_eq!(data["arch"], "x86_64");
+    assert_eq!(data["full"], true);
+    assert!(data["disks"].as_array().is_some_and(|list| {
+        list.iter()
+            .any(|entry| entry["parent"] == "" && entry["physical"] == true)
+    }));
     assert!(
         data["disks"]
             .as_array()
