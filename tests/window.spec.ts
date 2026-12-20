@@ -52,25 +52,29 @@ for (const [width, height] of [
       });
     });
     await page.goto("/");
-    await expect(page.getByText("System health")).toBeVisible();
-    await expect(page.getByText("Metal 2", { exact: true })).toBeVisible();
-    await expect(page.getByText("Diagnostics incomplete")).toBeVisible();
-    await expect(page.locator(".gauge strong")).toHaveText("2");
-    await expect(page.locator(".actions button").first()).toHaveText(
-      "Open EFI",
-    );
-    await expect(page.locator(".actions button").first()).toHaveCSS(
-      "text-transform",
-      "none",
-    );
+    await expect(page.locator(".health")).toContainText("Coverage");
+    await expect(page.locator(".health strong")).toHaveText("2/9");
+    await expect(page.locator(".meter")).toHaveCount(4);
+    await expect(page.locator(".dial line")).toHaveCount(128);
+    await expect(page.locator(".shortcuts button")).toHaveCount(4);
     await expect(page.locator("nav button")).toHaveCount(19);
-    await expect(page.locator("h1")).toHaveCSS("font-size", "32px");
-    await expect(page.locator("h1")).toHaveCSS("font-weight", "700");
-    await expect(page.locator(".gauge strong")).toHaveCSS("font-size", "52px");
-    await expect(page.locator(".gauge strong")).toHaveCSS(
+    await expect(page.locator(".dial strong").first()).toHaveCSS(
       "font-variant-numeric",
       "tabular-nums",
     );
+    expect(
+      await page
+        .locator(".deck")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    await page.locator(".meter").nth(1).click();
+    await expect(
+      page.getByText("Metal 2", { exact: true }).first(),
+    ).toBeVisible();
+    await page.locator("nav button").first().click();
+    await page.locator(".health").click();
+    await expect(page.getByText("Diagnostics incomplete")).toBeVisible();
+    await page.locator("nav button").first().click();
     await expect(page.locator("nav button").first()).toHaveCSS(
       "font-weight",
       "500",
@@ -82,6 +86,8 @@ for (const [width, height] of [
     await expect(page.locator(".app")).toHaveClass(/compact/);
     await page.getByRole("button", { name: "Sidebar", exact: true }).click();
     await expect(page.locator(".app")).not.toHaveClass(/compact/);
+    if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+      await page.locator(".more summary").click();
     for (let i = 0; i < 19; i++) {
       const button = page.locator("nav button").nth(i);
       await button.click();
@@ -106,6 +112,8 @@ for (const [width, height] of [
     ).toHaveAttribute("aria-checked", "false");
     await page.getByRole("combobox").first().selectOption("ru");
     await expect(page.locator("h1")).toHaveText("Настройки");
+    if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+      await page.locator(".more summary").click();
     for (let i = 0; i < 19; i++) {
       await page.locator("nav button").nth(i).click();
       await expect(page.locator("h1")).toHaveText(
@@ -229,6 +237,8 @@ test("imported configuration keeps unknown version and stages typed changes", as
   await expect(page.getByText(/staging \| edited-7/)).toBeVisible();
   await page.locator("nav button").first().click();
   await expect(page.getByText("REL-108")).toHaveCount(0);
+  if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+    await page.locator(".more summary").click();
   await page
     .locator("nav")
     .getByRole("button", { name: "Backups", exact: true })
@@ -305,8 +315,11 @@ test("offline updates and denied import keep the interface usable", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Open EFI", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Unsafe or invalid path");
+  if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+    await page.locator(".more summary").click();
+  await page.locator("nav button").nth(15).click();
   await page
-    .getByRole("button", { name: "Check releases", exact: true })
+    .getByRole("button", { name: "Check GitHub releases", exact: true })
     .click();
   await expect(page.locator("h1")).toHaveText("Updates");
   await expect(
@@ -419,6 +432,8 @@ test("nested plist changes, backup comparison and explicit export", async ({
   await expect(
     page.getByLabel("Kernel | Add | 0", { exact: true }),
   ).toHaveValue("Example.kext");
+  if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+    await page.locator(".more summary").click();
   await page
     .locator("nav")
     .getByRole("button", { name: "Backups", exact: true })
@@ -536,6 +551,8 @@ test("port changes, ACPI comparison and confirmed EFI assembly", async ({
   await page.goto("/");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+    await page.locator(".more summary").click();
   await page.locator("nav button").nth(11).click();
   await button("Scan ports").click();
   await page.getByLabel("0x10000000").fill("Front");

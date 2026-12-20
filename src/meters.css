@@ -20,12 +20,12 @@
 }
 .dial strong {
   bottom: 21%;
-  font-size: 3.78cqw;
+  font-size: calc(3.78 * var(--unit, 1cqw));
   font-weight: 650;
   letter-spacing: -0.045em;
 }
 .dial sup {
-  font-size: 1.64cqw;
+  font-size: calc(1.64 * var(--unit, 1cqw));
   vertical-align: top;
   top: 0.22em;
   position: relative;
@@ -41,48 +41,48 @@
   grid-row: span 2;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 1.94cqw 0;
-  gap: 0.65cqw;
+  padding: calc(1.94 * var(--unit, 1cqw)) 0;
+  gap: calc(0.65 * var(--unit, 1cqw));
   font-size: var(--caption);
 }
 .health > span:first-child {
   display: flex;
   align-items: center;
-  gap: 0.5cqw;
+  gap: calc(0.5 * var(--unit, 1cqw));
 }
 .health svg {
-  font-size: 1.45cqw;
+  font-size: calc(1.45 * var(--unit, 1cqw));
 }
 .pill {
   background: var(--raised);
   border-radius: var(--small-radius);
-  height: 2.52cqw;
-  padding: 0 0.8cqw;
+  height: calc(2.52 * var(--unit, 1cqw));
+  padding: 0 calc(0.8 * var(--unit, 1cqw));
   display: flex;
   align-items: center;
-  gap: 0.5cqw;
+  gap: calc(0.5 * var(--unit, 1cqw));
 }
 .pill:before {
   content: "";
-  width: 0.38cqw;
-  height: 0.38cqw;
+  width: calc(0.38 * var(--unit, 1cqw));
+  height: calc(0.38 * var(--unit, 1cqw));
   border-radius: 100%;
   background: white;
-  box-shadow: 0 0 0 0.28cqw #ffffff16;
+  box-shadow: 0 0 0 calc(0.28 * var(--unit, 1cqw)) #ffffff16;
 }
 .scale {
   flex: 1;
   position: relative;
   display: flex;
-  gap: 1.24cqw;
-  margin-top: 1.14cqw;
+  gap: calc(1.24 * var(--unit, 1cqw));
+  margin-top: calc(1.14 * var(--unit, 1cqw));
   width: 69%;
   min-height: 0;
 }
 .track {
   height: 100%;
-  width: 2.08cqw;
-  border-radius: 2cqw;
+  width: calc(2.08 * var(--unit, 1cqw));
+  border-radius: calc(2 * var(--unit, 1cqw));
   background: var(--selection);
   overflow: hidden;
   display: flex;
@@ -95,9 +95,9 @@
 }
 .scale svg {
   height: 100%;
-  width: 1.89cqw;
+  width: calc(1.89 * var(--unit, 1cqw));
   position: absolute;
-  left: 3.32cqw;
+  left: calc(3.32 * var(--unit, 1cqw));
 }
 .scale strong {
   position: absolute;

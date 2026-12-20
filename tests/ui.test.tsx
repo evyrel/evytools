@@ -8,7 +8,7 @@ import {
   review,
   memoryPair,
 } from "../src/model";
-import { Gauge } from "../src/widgets";
+import { Health } from "../src/meters";
 import { names, messages, copy } from "../src/locales";
 test("unknown results carry no penalty", () => {
   expect(diagnose().score).toBeNull();
@@ -32,7 +32,7 @@ test("unknown results carry no penalty", () => {
 test("localized score opens checks", () => {
   let clicked = false;
   render(
-    <Gauge
+    <Health
       score={null}
       t={(_, ru) => ru}
       onClick={() => {

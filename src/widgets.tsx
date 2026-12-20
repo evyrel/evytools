@@ -39,60 +39,6 @@ export function Section({
     </section>
   );
 }
-export function Gauge({
-  score,
-  completed = 0,
-  total = 9,
-  onClick,
-  t,
-}: {
-  score: number | null;
-  completed?: number;
-  total?: number;
-  onClick: () => void;
-  t: T;
-}) {
-  const arc = score ?? (completed * 100) / total;
-  return (
-    <button
-      className="gauge"
-      onClick={onClick}
-      aria-label={t(...copy.viewChecks)}
-    >
-      <svg viewBox="0 0 160 160">
-        <circle
-          cx="80"
-          cy="80"
-          r="72"
-          pathLength="100"
-          strokeWidth="9"
-          stroke="currentColor"
-          opacity=".12"
-          fill="none"
-        />
-        {arc > 0 && (
-          <circle
-            className="arc"
-            cx="80"
-            cy="80"
-            r="72"
-            strokeWidth="9"
-            stroke="currentColor"
-            strokeLinecap="round"
-            fill="none"
-            strokeDasharray={String(2 * Math.PI * 72)}
-            strokeDashoffset={2 * Math.PI * 72 * (1 - arc / 100)}
-            transform="rotate(-90 80 80)"
-          />
-        )}
-      </svg>
-      <strong>{score ?? completed}</strong>
-      <small>
-        {score == null ? t("of ", "из ") + total : t(...copy.outOf100)}
-      </small>
-    </button>
-  );
-}
 function Readings({ t }: { t: T }) {
   const [rows, setRows] = useState<ReturnType<typeof averages.parse>>();
   const [failed, setFailed] = useState(false);

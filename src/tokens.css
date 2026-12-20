@@ -15,8 +15,8 @@
   --ok: #eee;
   --warning: #ddd;
   --error: #fff;
-  --card-radius: clamp(14px, 1.76cqw, 24px);
-  --small-radius: clamp(8px, 0.88cqw, 14px);
-  --caption: clamp(11px, 1.26cqw, 17px);
-  --gap: 1.31cqw;
+  --card-radius: clamp(14px, calc(1.76 * var(--unit, 1cqw)), 24px);
+  --small-radius: clamp(8px, calc(0.88 * var(--unit, 1cqw)), 14px);
+  --caption: clamp(11px, calc(1.26 * var(--unit, 1cqw)), 17px);
+  --gap: calc(1.31 * var(--unit, 1cqw));
 }

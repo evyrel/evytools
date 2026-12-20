@@ -1,3 +1,5 @@
+import { Dashboard } from "./Dashboard";
+import { Field } from "./Field";
 import {
   Mapper,
   Builder,
@@ -16,7 +18,6 @@ import {
   KextTable,
   SidebarItem,
   ScanMenu,
-  ToolButton,
   Volumes,
 } from "./panels";
 import { fieldLabels } from "./fields";
@@ -24,11 +25,11 @@ import { copy } from "./locales";
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
-import { motion, MotionConfig, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import * as I from "./icons";
 import * as M from "./model";
 import { articles, messages, names } from "./locales";
-import { Section, Row, Gauge, Monitor, Logs, Guide, type T } from "./widgets";
+import { Section, Row, Monitor, Logs, Guide, type T } from "./widgets";
 const icons = [
   I.HouseSimple,
   I.HardDrive,
@@ -130,8 +131,8 @@ export function App() {
   }>();
   const reduced = useReducedMotion();
   const [welcome, introduce] = useState(false);
+  const [expanded, expand] = useState(false);
   const [safe, safety] = useState(false);
-  const [recent, remember] = useState<z.infer<typeof history>>([]);
   const t: T = (en, ru) => (p.ru ? ru : en);
   const name = (i: number) => t(...(names[i] as readonly [string, string]));
   const msg = (key: string) => t(...(messages[key] ?? messages.failed));
@@ -140,6 +141,7 @@ export function App() {
     ok = t(...copy.verified),
     advanced = p.advanced;
   const go = (n: number) => {
+    if ([8, 7, 16, 6, 9, 17, 12, 18, 13].includes(n)) expand(true);
     nav(n);
     filter("");
     search(false);
@@ -156,24 +158,6 @@ export function App() {
     error(false);
     try {
       const data = await invoke("run", { action });
-      if (
-        [
-          "scan",
-          "folder",
-          "zip",
-          "restore",
-          "backup",
-          "partition",
-          "stage",
-        ].includes(kind)
-      ) {
-        void invoke("run", { action: { kind: "history" } })
-          .then((entries) => {
-            const parsed = history.safeParse(entries);
-            if (parsed.success) remember(parsed.data.slice(0, 3));
-          })
-          .catch(() => remember([]));
-      }
       switch (kind) {
         case "start":
         case "storage": {
@@ -188,7 +172,7 @@ export function App() {
           system(undefined);
           review(undefined);
           show([]);
-          remember([]);
+
           log([]);
           change([]);
           updateDraft(undefined);
@@ -391,8 +375,7 @@ export function App() {
           : t("Working copies", "Рабочие копии")}
     </button>
   );
-  const d = M.diagnose(m, r),
-    esp = m?.disks?.filter((x) => x.format === "EFI");
+  const d = M.diagnose(m, r);
   const gpu = m?.groups.SPDisplaysDataType?.find((x) => x.sppci_model);
   const metal = gpu?.spdisplays_mtlgpufamilysupport || gpu?.spdisplays_metal;
   const oc = (r ? r.version : m?.nvram?.["opencore-version"]) || unknown;
@@ -637,142 +620,35 @@ export function App() {
       </select>
     </Row>
   );
+  const sidebarItem = (i: number) => (
+    <SidebarItem
+      key={i}
+      label={name(i)}
+      Icon={icons[i]}
+      gap={[1, 4, 12].includes(i)}
+      alert={i === 5 && d.failed > 0}
+      active={page === i}
+      onClick={() => go(i)}
+    />
+  );
   let body: ReactNode;
   switch (page) {
     case 0:
       body = (
-        <>
-          <div className="overview">
-            <div className="overview-main">
-              <div className="hero panel">
-                <Gauge
-                  score={busy === "scan" ? null : d.score}
-                  completed={d.known}
-                  total={d.applicable}
-                  t={t}
-                  onClick={() => go(5)}
-                />
-                <div className="summary">
-                  <h2>{t(...copy.systemHealth)}</h2>
-                  {d.score === null && (
-                    <div className="diagnosis">
-                      {t("Diagnostics incomplete", "Диагностика не завершена")}
-                    </div>
-                  )}
-                  <p>
-                    {t(...copy.checksComplete)} · {d.known} | {d.applicable}
-                  </p>
-                  <div className="ticks">
-                    {d.tests
-                      .filter(([, b]) => b !== null)
-                      .map(([key, b]) => (
-                        <i
-                          key={key}
-                          title={
-                            key === "architecture"
-                              ? t("Architecture", "Архитектура")
-                              : key
-                          }
-                          className={b == null ? "" : b ? "on" : "issue"}
-                        />
-                      ))}
-                  </div>
-                  <button className="link" onClick={() => go(5)}>
-                    {t(...copy.failedChecks)} · {d.failed}{" "}
-                    {d.pending > 0 &&
-                      " | " + t("Unknown", "Нет данных") + " · " + d.pending}
-                    <I.CaretRight />
-                  </button>
-                </div>
-              </div>
-              <div className="heading">
-                <h2>{name(4)}</h2>
-                <button className="link" onClick={() => go(4)}>
-                  {t(...copy.details)}
-                  <I.CaretRight />
-                </button>
-              </div>
-              {cards}
-              <div className="heading">
-                <h2>{t(...copy.quickActions)}</h2>
-              </div>
-              <div className="actions">
-                {tools.map((tool) => (
-                  <ToolButton key={tool[1]} tool={tool} disabled={!!busy} />
-                ))}
-              </div>
-            </div>
-            <div className="rail">
-              <Section
-                title={t("Boot environment", "Загрузочная среда")}
-                tools={
-                  <button
-                    className="icon-btn"
-                    aria-label={name(1)}
-                    onClick={() => go(1)}
-                  >
-                    <I.ArrowUpRight />
-                  </button>
-                }
-              >
-                <div className="quick">
-                  <Row name="EFI">
-                    {r
-                      ? t(...copy.opened)
-                      : esp
-                        ? t(...copy.partitions) + " · " + esp.length
-                        : unknown}
-                  </Row>
-                  <Row name="OpenCore">{oc}</Row>
-                  <Row name={name(12)}>{backups.length}</Row>
-                  <Row name="Metal">
-                    {metal
-                      ?.replace(/^spdisplays_metal([0-9]+)$/, "Metal $1")
-                      .replace("spdisplays_mtlgpufamilysupport_", "") ||
-                      unknown}
-                  </Row>
-                </div>
-              </Section>
-              <Monitor
-                ram={Number(m?.ram)}
-                t={t}
-                interval={p.interval}
-                compact
-              />
-              <Section
-                title={t("Recent events", "События")}
-                tools={
-                  <button
-                    className="icon-btn"
-                    aria-label={t(...copy.history)}
-                    onClick={() => {
-                      go(5);
-                      void run({ kind: "history" });
-                    }}
-                  >
-                    <I.ClockCounterClockwise />
-                  </button>
-                }
-              >
-                <Events t={t} past={recent} />
-              </Section>
-            </div>
-          </div>
-          <div className="footer">
-            <button
-              className="link"
-              aria-label={t("Safety", "Защита данных")}
-              onClick={() => safety(true)}
-            >
-              <I.LockSimple />
-              {t(...copy.readOnlySource)}
-            </button>
-            <span>
-              {t(...copy.lastScan)} ·{" "}
-              {m ? new Date(m.stamp * 1000).toLocaleString() : unknown}
-            </span>
-          </div>
-        </>
+        <Dashboard
+          t={t}
+          machine={m}
+          report={d}
+          interval={p.interval}
+          animate={p.motion && !reduced}
+          go={go}
+          version={oc}
+          scanning={busy === "scan"}
+          openCore={() => {
+            go(1);
+            select(1);
+          }}
+        />
       );
       break;
     case 1:
@@ -1450,278 +1326,278 @@ export function App() {
       break;
   }
   return (
-    <MotionConfig reducedMotion={p.motion ? "user" : "always"}>
-      <div
-        className={
-          "app " +
-          (p.compact ? "compact " : "") +
-          (p.glass ? "" : "solid ") +
-          (p.large ? "large " : "") +
-          (p.dense ? "dense " : "") +
-          (p.dim ? "dim " : "") +
-          (p.motion ? "" : "still")
-        }
+    <div
+      className={
+        "app " +
+        (p.compact ? "compact " : "") +
+        (p.glass ? "" : "solid ") +
+        (p.large ? "large " : "") +
+        (p.dense ? "dense " : "") +
+        (p.dim ? "dim " : "") +
+        (p.motion && !reduced ? "" : "still")
+      }
+    >
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        style={{ position: "absolute" }}
       >
-        <svg
-          width="0"
-          height="0"
-          aria-hidden="true"
-          style={{ position: "absolute" }}
+        <defs>
+          <linearGradient id="silver" x1="0" y1="0" x2="0.3" y2="1">
+            <stop stopColor="white" />
+            <stop offset=".54" stopColor="#f5f5f5" />
+            <stop offset="1" stopColor="#c2c2c2" />
+          </linearGradient>
+        </defs>
+      </svg>
+      {p.glass && <Field />}
+      <aside>
+        <div data-tauri-drag-region className="drag">
+          <button
+            aria-label={t(...copy.sidebar)}
+            onClick={() => save({ compact: !p.compact })}
+          >
+            <I.SidebarSimple size={19} />
+          </button>
+        </div>
+        <button
+          className="search"
+          title={t(...copy.search)}
+          aria-label={t(...copy.search)}
+          onClick={() => {
+            search(true);
+            find("");
+          }}
         >
-          <defs>
-            <linearGradient id="silver" x1="0" y1="0" x2="0.3" y2="1">
-              <stop stopColor="white" />
-              <stop offset=".54" stopColor="#f5f5f6" />
-              <stop offset="1" stopColor="#c0c2c9" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <aside>
-          <div data-tauri-drag-region className="drag">
-            <button
-              aria-label={t(...copy.sidebar)}
-              onClick={() => save({ compact: !p.compact })}
+          <I.MagnifyingGlass />
+          <span>{t(...copy.search)}</span>
+          <kbd>⌘ K</kbd>
+        </button>
+        <nav
+          onKeyDown={(e) => {
+            const buttons = Array.from(
+              e.currentTarget.querySelectorAll<HTMLElement>("button,summary"),
+            ).filter((item) => item.getClientRects().length);
+            const i = buttons.indexOf(e.target as HTMLButtonElement);
+            if (i >= 0 && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+              e.preventDefault();
+              buttons[
+                (i + buttons.length + (e.key === "ArrowDown" ? 1 : -1)) %
+                  buttons.length
+              ].focus();
+            }
+          }}
+          aria-label={t("Sections", "Разделы")}
+        >
+          <div className="nav-scroll">
+            {[0, 5, 1, 2, 3, 10, 11, 4].map(sidebarItem)}
+            <details
+              className="more"
+              open={expanded}
+              onToggle={(e) => expand(e.currentTarget.open)}
             >
-              <I.SidebarSimple size={19} />
+              <summary title={t("More", "Ещё")}>
+                <I.Stack />
+                <span>{t("More", "Ещё")}</span>
+                <I.CaretDown />
+              </summary>
+              {[8, 7, 16, 6, 9, 17, 12, 18, 13].map(sidebarItem)}
+            </details>
+          </div>
+          <SidebarItem
+            Icon={icons[14]}
+            label={name(14)}
+            gap={false}
+            active={page === 14}
+            onClick={() => go(14)}
+          />
+          <SidebarItem
+            Icon={icons[15]}
+            label={name(15)}
+            gap={false}
+            active={page === 15}
+            onClick={() => go(15)}
+          />
+        </nav>
+      </aside>
+      <main>
+        <header data-tauri-drag-region>
+          <h1 data-tauri-drag-region>{name(page)}</h1>
+          {root && page === 0 && (
+            <div className="home-tools">
+              <button
+                aria-label={t("Safety", "Защита данных")}
+                title={t(...copy.readOnlySource)}
+                onClick={() => safety(true)}
+              >
+                <I.LockSimple />
+              </button>
+              <button disabled={!!busy} onClick={open}>
+                <I.FolderOpen />
+                {t(...copy.openEfi)}
+              </button>
+            </div>
+          )}
+          {root && <ScanMenu t={t} scan={scan} busy={!!busy} />}
+        </header>
+        {notice && root && (
+          <div role="alert" className={bad ? "notice error" : "notice"}>
+            {bad ? <I.WarningCircle /> : <I.CheckCircle />}
+            {bad ? msg(notice) : notice}
+            <button aria-label={t("Close", "Закрыть")} onClick={() => tell("")}>
+              <I.X />
             </button>
           </div>
-          <button
-            className="search"
-            title={t(...copy.search)}
-            aria-label={t(...copy.search)}
-            onClick={() => {
-              search(true);
-              find("");
-            }}
-          >
-            <I.MagnifyingGlass />
-            <span>{t(...copy.search)}</span>
-            <kbd>⌘ K</kbd>
-          </button>
-          <nav
-            onKeyDown={(e) => {
-              const buttons = Array.from(
-                e.currentTarget.querySelectorAll("button"),
-              );
-              const i = buttons.indexOf(e.target as HTMLButtonElement);
-              if (i >= 0 && ["ArrowUp", "ArrowDown"].includes(e.key)) {
-                e.preventDefault();
-                buttons[
-                  (i + buttons.length + (e.key === "ArrowDown" ? 1 : -1)) %
-                    buttons.length
-                ].focus();
-              }
-            }}
-            aria-label={t("Sections", "Разделы")}
-          >
-            <div className="nav-scroll">
-              {[0, 5, 1, 2, 3, 10, 11, 4, 8, 7, 16, 6, 9, 17, 12, 18, 13].map(
-                (i) => (
-                  <SidebarItem
-                    key={i}
-                    label={name(i)}
-                    Icon={icons[i]}
-                    gap={[1, 4, 12].includes(i)}
-                    alert={i === 5 && d.failed > 0}
-                    active={page === i}
-                    onClick={() => go(i)}
-                  />
-                ),
-              )}
-            </div>
-            <SidebarItem
-              Icon={icons[14]}
-              label={name(14)}
-              gap={false}
-              active={page === 14}
-              onClick={() => go(14)}
-            />
-            <SidebarItem
-              Icon={icons[15]}
-              label={name(15)}
-              gap={false}
-              active={page === 15}
-              onClick={() => go(15)}
-            />
-          </nav>
-        </aside>
-        <main>
-          <header data-tauri-drag-region>
-            <h1 data-tauri-drag-region>{name(page)}</h1>
-            {root && <ScanMenu t={t} scan={scan} busy={!!busy} />}
-          </header>
-          {notice && root && (
-            <div role="alert" className={bad ? "notice error" : "notice"}>
-              {bad ? <I.WarningCircle /> : <I.CheckCircle />}
-              {bad ? msg(notice) : notice}
-              <button
-                aria-label={t("Close", "Закрыть")}
-                onClick={() => tell("")}
-              >
-                <I.X />
+        )}
+        {busy && (
+          <div role="status" className="notice progress">
+            <I.Pulse />
+            {busy === "scan" ? t(...copy.readingHardware) : t(...copy.working)}
+            {[
+              "scan",
+              "updates",
+              "folder",
+              "zip",
+              "backup",
+              "restore",
+              "exportBackup",
+              "snapshot",
+              "compareBackups",
+              "partition",
+              "stage",
+              "compare",
+            ].includes(busy) && (
+              <button onClick={() => invoke("cancel")}>
+                {t(...copy.cancel)}
               </button>
-            </div>
-          )}
-          {busy && (
-            <div role="status" className="notice progress">
-              <I.Pulse />
-              {busy === "scan"
-                ? t(...copy.readingHardware)
-                : t(...copy.working)}
-              {[
-                "scan",
-                "updates",
-                "folder",
-                "zip",
-                "backup",
-                "restore",
-                "exportBackup",
-                "snapshot",
-                "compareBackups",
-                "partition",
-                "stage",
-                "compare",
-              ].includes(busy) && (
-                <button onClick={() => invoke("cancel")}>
-                  {t(...copy.cancel)}
-                </button>
-              )}
-            </div>
-          )}
-          <motion.div
-            key={page}
-            className={"content page-" + page}
-            initial={p.motion && !reduced ? { opacity: 0, y: 4 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: p.motion && !reduced ? 0.17 : 0,
-              ease: [0.2, 0.75, 0.25, 1],
-            }}
-          >
-            {root
-              ? body
-              : !busy && (
-                  <div className="empty">
-                    <I.HardDrives size={42} />
-                    <p>{msg("storage")}</p>
-                    <div className="buttons">
-                      <button onClick={() => run({ kind: "start" })}>
-                        {t(...copy.retry)}
-                      </button>
-                      <button onClick={() => run({ kind: "storage" })}>
-                        {t(...copy.chooseFolder)}
-                      </button>
-                    </div>
-                  </div>
-                )}
-          </motion.div>
-        </main>
-        {welcome && root && (
-          <div className="shade">
-            <div
-              className="safety"
-              role="dialog"
-              aria-modal="true"
-              aria-label="evytools"
-            >
-              <h2>evytools</h2>
-              <p>
-                {t(
-                  "Inspect hardware, boot logs and OpenCore. The original EFI stays read-only.",
-                  "Проверяйте оборудование, журналы загрузки и OpenCore. Исходная EFI доступна только для чтения.",
-                )}
-              </p>
-              {languagePicker}
-              <Row name={t(...copy.storage)}>
-                <code>{root}</code>
-              </Row>
-              <button
-                autoFocus
-                disabled={!!busy}
-                onClick={() => {
-                  introduce(false);
-                  go(0);
-                  scan();
-                }}
-              >
-                <I.Scan />
-                {t(...copy.scanHardware)}
-              </button>
-              <button onClick={() => introduce(false)}>
-                {t("Skip", "Пропустить")}
-              </button>
-            </div>
+            )}
           </div>
         )}
-        {safe && (
-          <div className="shade" onClick={() => safety(false)}>
-            <div
-              role="dialog"
-              aria-modal="true"
-              onClick={(e) => e.stopPropagation()}
-              className="safety"
+        <div key={page} className={"content page-" + page}>
+          {root
+            ? body
+            : !busy && (
+                <div className="empty">
+                  <I.HardDrives size={42} />
+                  <p>{msg("storage")}</p>
+                  <div className="buttons">
+                    <button onClick={() => run({ kind: "start" })}>
+                      {t(...copy.retry)}
+                    </button>
+                    <button onClick={() => run({ kind: "storage" })}>
+                      {t(...copy.chooseFolder)}
+                    </button>
+                  </div>
+                </div>
+              )}
+        </div>
+      </main>
+      {welcome && root && (
+        <div className="shade">
+          <div
+            className="safety"
+            role="dialog"
+            aria-modal="true"
+            aria-label="evytools"
+          >
+            <h2>{t("Local storage", "Локальное хранилище")}</h2>
+            <p>
+              {t(
+                "Inspect hardware, boot logs and OpenCore. The original EFI stays read-only.",
+                "Проверяйте оборудование, журналы загрузки и OpenCore. Исходная EFI доступна только для чтения.",
+              )}
+            </p>
+            {languagePicker}
+            <Row name={t(...copy.storage)}>
+              <code>{root}</code>
+            </Row>
+            <button
+              autoFocus
+              disabled={!!busy}
+              onClick={() => {
+                introduce(false);
+                go(0);
+                scan();
+              }}
             >
-              <I.ShieldCheck size={36} weight="fill" />
-              <h2>{t(...copy.readOnlySource)}</h2>
-              <p>{t(...copy.restoreVerifiesTheManifestAndWrites)}</p>
-              <p>
-                {t(
-                  "Reports omit raw logs and paths. Review backups before sharing.",
-                  "В отчёте нет исходных логов и путей. Проверьте копии перед отправкой.",
-                )}
-              </p>
+              <I.Scan />
+              {t(...copy.scanHardware)}
+            </button>
+            <button onClick={() => introduce(false)}>
+              {t("Skip", "Пропустить")}
+            </button>
+          </div>
+        </div>
+      )}
+      {safe && (
+        <div className="shade" onClick={() => safety(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="safety"
+          >
+            <I.ShieldCheck size={36} weight="fill" />
+            <h2>{t(...copy.readOnlySource)}</h2>
+            <p>{t(...copy.restoreVerifiesTheManifestAndWrites)}</p>
+            <p>
+              {t(
+                "Reports omit raw logs and paths. Review backups before sharing.",
+                "В отчёте нет исходных логов и путей. Проверьте копии перед отправкой.",
+              )}
+            </p>
+            <button
+              autoFocus
+              onClick={() => {
+                safety(false);
+                go(12);
+              }}
+            >
+              {name(12)}
+              <I.CaretRight />
+            </button>
+            <button onClick={() => safety(false)}>
+              {t("Close", "Закрыть")}
+            </button>
+          </div>
+        </div>
+      )}
+      {palette && (
+        <div className="shade" onClick={() => search(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(...copy.search)}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <input
+              autoFocus
+              value={term}
+              placeholder={t(...copy.findToolsSettingsAndHelp)}
+              onChange={(e) => find(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && results[0]) {
+                  search(false);
+                  results[0][1]();
+                }
+              }}
+            />
+            {results.map(([s, fn], i) => (
               <button
-                autoFocus
+                key={i}
                 onClick={() => {
-                  safety(false);
-                  go(12);
+                  search(false);
+                  fn();
                 }}
               >
-                {name(12)}
+                {s}
                 <I.CaretRight />
               </button>
-              <button onClick={() => safety(false)}>
-                {t("Close", "Закрыть")}
-              </button>
-            </div>
+            ))}
           </div>
-        )}
-        {palette && (
-          <div className="shade" onClick={() => search(false)}>
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={t(...copy.search)}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <input
-                autoFocus
-                value={term}
-                placeholder={t(...copy.findToolsSettingsAndHelp)}
-                onChange={(e) => find(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && results[0]) {
-                    search(false);
-                    results[0][1]();
-                  }
-                }}
-              />
-              {results.map(([s, fn], i) => (
-                <button
-                  key={i}
-                  onClick={() => {
-                    search(false);
-                    fn();
-                  }}
-                >
-                  {s}
-                  <I.CaretRight />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </MotionConfig>
+        </div>
+      )}
+    </div>
   );
 }

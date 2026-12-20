@@ -15,3 +15,7 @@ Angular sampling at radii 146-184 around (1044,538) and (1739,538) gives 32 rays
 The SVG dial rounds percentage to the nearest of 32 fill steps. The value remains numeric at zero and changes to N/A on missing samples. The vertical strip explicitly switches to a known/applicable count during partial scans.
 
 A deterministic canvas samples a radial falloff and noise when its size changes. A separate CSS glow translates over 36 seconds. Visibility changes pause motion, reduced motion fixes its position and turning effects off unmounts the field.
+
+## native comparison
+
+The first 1240 x 800 WKWebView capture used the Intel release profile. Scale the source to 1240 x 882 and crop 52 px from the top, then average luminance at equal weights. The instrument block starts at (231,122), against (231,121) after registration. The first card starts at x366 and the next at x792. Actions start at y575 vs y574. The lower dial baseline was near y495 vs y489. Its bottom inset now uses 20% of the taller row. The capture-only hardware masks use absolute positioning so they leave the headings visible. Raw reference and overlays stay outside Git.

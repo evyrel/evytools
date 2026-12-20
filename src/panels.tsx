@@ -27,24 +27,9 @@ export function SidebarItem({
       className={[active ? "active" : "", gap ? "break" : ""].join(" ")}
       onClick={onClick}
     >
-      <Icon weight="fill" size={19} />
+      <Icon size={18} />
       <span>{label}</span>
       {alert && <I.WarningCircle className="indicator" weight="fill" />}
-    </button>
-  );
-}
-export function ToolButton({
-  tool,
-  disabled,
-}: {
-  tool: [typeof I.Cpu, string, () => void];
-  disabled: boolean;
-}) {
-  const [Icon, label, click] = tool;
-  return (
-    <button disabled={disabled} title={label} onClick={click}>
-      <Icon size={26} weight="fill" />
-      {label}
     </button>
   );
 }
