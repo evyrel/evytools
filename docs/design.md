@@ -11,3 +11,5 @@ The supplied 2026 x 1440 image governs geometry. Coordinates below are pixel est
 | actions | 378 / 1183, 1022 / 1156 | 784 x 113 | icon center 60,57 text inset 108, chevron diameter 36 |
 
 Angular sampling at radii 146-184 around (1044,538) and (1739,538) gives 32 rays including endpoints, 180/31 degrees apart. Radii 140-191, stroke 2-3. Number centered 68 above baseline, label 24 above. Type sizes 60/26/20, card heading 31, secondary 20, action 20/16. Detail control 135 x 49 with 14 radius. Dot pitch about 9.35. Relative unit = available content width / 1590. Use SF via native system stack, one CSS pixel borders and legibility floors at narrow sizes. Center vertically after removing greeting and account. Use system traffic lights. Hover, focus, pressed and motion timings are implementation choices where stills provide no evidence.
+
+The SVG dial rounds percentage to the nearest of 32 fill steps. The value remains numeric at zero and changes to N/A on missing samples. The vertical strip explicitly switches to a known/applicable count during partial scans.

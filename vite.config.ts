@@ -5,5 +5,5 @@ export default defineConfig({
   server: { port: 1420, strictPort: true },
   cacheDir: "../cache/vite",
   build: { target: "safari15" },
-  test: { environment: "jsdom", include: ["tests/*.test.tsx"] },
+  test: { environment: "jsdom", include: ["tests/*.test.{ts,tsx}"] },
 });

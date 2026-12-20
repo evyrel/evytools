@@ -50,3 +50,4 @@ export { ArrowUpRightIcon as ArrowUpRight } from "@phosphor-icons/react/dist/csr
 export { NetworkIcon as Network } from "@phosphor-icons/react/dist/csr/Network";
 export { MoonIcon as Moon } from "@phosphor-icons/react/dist/csr/Moon";
 export { CloudArrowDownIcon as CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
+export { HeartIcon as Heart } from "@phosphor-icons/react/dist/csr/Heart";
