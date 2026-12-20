@@ -450,3 +450,111 @@ test("nested plist changes, backup comparison and explicit export", async ({
       .evaluate((e) => e.scrollWidth <= e.clientWidth + 2),
   ).toBeTruthy();
 });
+
+test("port changes, ACPI comparison and confirmed EFI assembly", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let scans = 0,
+      tables = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      value: {
+        invoke: async (
+          _cmd: string,
+          {
+            action,
+          }: {
+            action?: {
+              kind: string;
+              digest?: string;
+              export?: boolean;
+              labels?: Record<string, string>;
+            };
+          } = {},
+        ) => {
+          switch (action?.kind) {
+            case "start":
+              return { path: "/fixture", prefs: null, backups: [] };
+            case "usbScan":
+              return [
+                {
+                  location: "0x10000000",
+                  number: 1,
+                  hub: false,
+                  connector: 3,
+                  connected: scans++ > 0,
+                  label: "",
+                },
+              ];
+            case "usbMap":
+              if (action.labels?.["0x10000000"] !== "Front") throw "failed";
+              return action.export ? "usb.plist" : "";
+            case "acpi":
+              return {
+                signature: "SSDT",
+                bytes: 36,
+                declared: 36,
+                revision: 1,
+                oem: "OEM",
+                table: "Test",
+                compiler: "TEST",
+                sum: 0,
+                valid: true,
+                digest: String(++tables),
+              };
+            case "folder":
+              return {
+                version: null,
+                files: { "OC/config.plist": "a" },
+                issues: [],
+                entries: [],
+                kexts: [],
+                acpi: [],
+              };
+            case "assemble":
+              return [
+                {
+                  added: { "OC/OpenCore.efi": "abc" },
+                  issues: [],
+                  digest: "plan",
+                  valid: true,
+                  output: "OK",
+                },
+                action.digest === "plan" ? ["backup-id", "staged-id"] : null,
+              ];
+            case "backups":
+              return ["backup-id"];
+            case "history":
+              return [];
+            default:
+              return null;
+          }
+        },
+      },
+    });
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.locator("nav button").nth(11).click();
+  await button("Scan ports").click();
+  await page.getByLabel("0x10000000").fill("Front");
+  await button("Rescan ports").click();
+  await expect(page.locator(".detected")).toContainText("Connected");
+  await expect(page.getByLabel("0x10000000")).toHaveValue("Front");
+  await button("Save labels").click();
+  await expect(page.getByText("Port labels saved")).toBeVisible();
+  await button("Export plist").click();
+  await expect(page.getByText(/usb.plist/)).toBeVisible();
+  await page.locator("nav button").nth(5).click();
+  await button("Open AML").click();
+  await expect(page.getByText("OEM ID")).toBeVisible();
+  await button("Open AML").click();
+  await expect(page.getByText("Files differ")).toBeVisible();
+  await button("Open EFI").first().click();
+  await button("Preview build").click();
+  await expect(page.getByText("+ OC/OpenCore.efi")).toBeVisible();
+  await expect(page.getByText("staged-id")).toHaveCount(0);
+  await button("Back up and build").click();
+  await expect(page.getByText("staged-id", { exact: true })).toBeVisible();
+});

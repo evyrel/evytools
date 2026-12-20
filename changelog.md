@@ -1,5 +1,13 @@
 # changelog
 
+## 0.2.0-alpha.4 · 2026-12-20 · preview
+
+- map USB ports, compare two snapshots, save physical labels and export a private plist
+- inspect AML and DAT headers and highlight differences between two tables
+- preview missing EFI files from a pinned OpenCore archive, validate and build a separate candidate
+
+добавлены карта портов USB с подписями и экспортом, сравнение заголовков ACPI и сборка отдельной копии EFI из проверенного архива OpenCore.
+
 ## 0.2.0-alpha.3 · 2026-12-20 · preview
 
 - show GPU load when available and add optional 7-day CPU, GPU and RAM history in SQLite

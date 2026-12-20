@@ -105,7 +105,7 @@ impl Storage {
             "INSERT INTO entries(stamp,kind,body) VALUES (?1,?2,?3)",
             params![now(), kind, body],
         )?;
-        tx.execute("DELETE FROM entries WHERE kind=?1 AND id NOT IN (SELECT id FROM entries WHERE kind=?1 ORDER BY id DESC LIMIT ?2)",params![kind,if matches!(kind,"settings"|"page"|"window"){1}else{100}])?;
+        tx.execute("DELETE FROM entries WHERE kind=?1 AND id NOT IN (SELECT id FROM entries WHERE kind=?1 ORDER BY id DESC LIMIT ?2)",params![kind,if matches!(kind,"settings"|"page"|"window"|"usb"){1}else{100}])?;
         tx.commit()?;
         Ok(())
     }

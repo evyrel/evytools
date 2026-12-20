@@ -21,6 +21,7 @@ type Response = Result<Value, String>;
 struct Session {
     storage: Option<Storage>,
     tree: Option<Tree>,
+    ports: Vec<evy_core::usb::Port>,
     recorder: Option<evy_core::monitor::Recorder>,
 }
 #[derive(Default)]
@@ -63,6 +64,18 @@ enum Action {
         full: bool,
     },
     History,
+    UsbScan,
+    UsbMap {
+        labels: evy_core::usb::Labels,
+        export: bool,
+    },
+    Acpi {
+        path: Option<String>,
+    },
+    Assemble {
+        version: String,
+        digest: Option<String>,
+    },
     Folder,
     Zip,
     Compare,
@@ -156,7 +169,7 @@ fn error(e: anyhow::Error) -> String {
     match e.to_string().as_str() {
         "offline" | "storage" | "space" | "size" | "path" | "cancel" | "integrity" | "version"
         | "changed" | "roundtrip" | "duplicate" | "dictionary" | "validator" | "type" | "efi"
-        | "edit" => e.to_string(),
+        | "edit" | "usb" | "archive" | "vault" | "unchanged" => e.to_string(),
         _ => "failed".into(),
     }
 }
@@ -281,6 +294,7 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
         .filter(|p| p.metrics)
         .map(|_| Default::default());
     s.storage = Some(storage);
+    s.ports.clear();
     s.tree = None;
     Ok(
         json!({"fresh":fresh,"page":page,"prefs":prefs,"backups":backups,"path":base.join("evytools")}),
@@ -347,20 +361,52 @@ async fn run(
                 store.save("page", &index.to_string()).map_err(error)?;
             }
         }
+        Action::UsbScan => {
+            s.ports = evy_core::usb::scan(&store).await.map_err(|_| "usb")?;
+            return encode(&s.ports);
+        }
+        Action::UsbMap { labels, export } => {
+            return encode(evy_core::usb::save(&store, &s.ports, &labels, export).map_err(error)?);
+        }
+        Action::Acpi { path } => {
+            if let Some(path) = path {
+                return encode(s.tree.as_ref().ok_or("efi")?.table(&path).map_err(error)?);
+            }
+            let file = pick(false, &["aml", "dat"]).await?;
+            let data = evy_core::read(&file, 4 * 1024 * 1024).map_err(error)?;
+            return encode(evy_core::acpi::inspect(&data));
+        }
+        Action::Assemble { version, digest } => {
+            let tree = s.tree.as_ref().ok_or("efi")?;
+            return encode(
+                tree.assemble(&store, &version, digest.as_deref(), &stop)
+                    .await
+                    .map_err(error)?,
+            );
+        }
         Action::History => return encode(store.history().map_err(error)?),
         Action::Folder | Action::Zip | Action::Compare => {
-            let path = pick(!matches!(action, Action::Zip), &["zip"]).await?;
+            let path = if cfg!(feature = "visual-qa")
+                && matches!(action, Action::Folder)
+                && std::env::var_os("EVY_VISUAL_SAMPLE").is_some()
+            {
+                store.dir("temporary/visual-sample").map_err(error)?
+            } else {
+                pick(!matches!(action, Action::Zip), &["zip"]).await?
+            };
             let new = load(path, stop).await?;
             if matches!(action, Action::Compare) {
                 return encode(s.tree.as_ref().ok_or("efi")?.diff(&new));
             }
             let report = new.review();
-            store
-                .save(
-                    "efi",
-                    &format!("{} | {}", report.files.len(), report.issues.len()),
-                )
-                .map_err(error)?;
+            if !cfg!(feature = "visual-qa") {
+                store
+                    .save(
+                        "efi",
+                        &format!("{} | {}", report.files.len(), report.issues.len()),
+                    )
+                    .map_err(error)?;
+            }
             s.tree = Some(new);
             return encode(report);
         }

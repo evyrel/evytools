@@ -10,6 +10,12 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
     NSString *script = waiting
         ? @"(() => {const c=document.querySelector('.content'); return !!c && getComputedStyle(c).opacity==='1' && !document.querySelector('[role=status]') && document.fonts.status==='loaded'})()"
         : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)i];
+    if (waiting && i == 2 && NSProcessInfo.processInfo.environment[@"EVY_VISUAL_SAMPLE"]) {
+        script = @"(() => { if(document.querySelector('[role=status]'))return false; const open=document.querySelector('.page-1 .empty button.primary'); if(open){open.click();return false} return !!document.querySelector('.page-1 .tabs') })()";
+    }
+    if (waiting && i == 11) {
+        script = @"(() => { const c=document.querySelector('.page-6'); if(!c||document.querySelector('[role=status]'))return false; if(!c.dataset.scanned){c.dataset.scanned='1';c.querySelector('section .heading button').click();return false} return true })()";
+    }
     if (waiting && NSProcessInfo.processInfo.environment[@"EVY_REDACT"]) {
         // Mask the live view before WebKit takes a snapshot. Review each image outside Git.
         NSString *privacy =
@@ -22,12 +28,13 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
         ".page-4 summary,.page-6 summary,.page-7 summary,.page-8 summary,.page-16 summary,.port-list .panel span,"
         ".feature-row div,.page-6 .row>div,.page-7 .row>div,.page-8 .row>div,.page-16 .row>div,"
         ".page-9 .heading>*,.page-9 .row>*,.page-9 .bar,.page-11 .row>*,.page-12 .row>span,"
-        ".storage-path,.page-17 .row>div,.page-18 .row>div)"
+        ".usb-grid small,.usb-grid b,.usb-grid span,.storage-path,.page-17 .row>div,.page-18 .row>div)"
         "{position:relative;visibility:hidden;min-width:56px}"
         "*:not(svg):not(path):not(rect):not(circle){text-shadow:none}"
         ".storage-path{display:inline-block}.capture-mask::after{content:'';display:block;position:absolute;visibility:visible;left:0;top:50%;"
         "transform:translateY(-50%);border-radius:5px;background:#92949b;width:min(100%,116px);height:10px}"
         ".row>div.capture-mask::after{right:0;left:auto}"
+        ".usb-grid input{color:transparent!important}"
         ".specs small:last-child,.event time,.event small,.footer span,.notice,.page-9 .bar i{visibility:hidden!important}"
         "`;document.head.appendChild(style)}"
         "for(const e of document.querySelectorAll('.content :is(b,span,summary,div,h2,small)')){"

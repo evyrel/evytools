@@ -15,6 +15,7 @@ use std::{
 const LIMIT: u64 = 256 * 1024 * 1024;
 const MAX: u64 = 64 * 1024 * 1024;
 const CONFIG: &str = "OC/config.plist";
+mod builder;
 mod editor;
 pub use editor::{Edit, Preview};
 pub const VALIDATORS: &str = include_str!("../../../resources/validators.txt");
@@ -42,7 +43,7 @@ pub struct Manifest {
     #[serde(default)]
     pub comment: String,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Tree {
     files: BTreeMap<String, Vec<u8>>,
     dirs: BTreeSet<String>,
@@ -272,7 +273,7 @@ impl Tree {
         store.save(
             if backup {
                 "backup"
-            } else if reason == "edit" {
+            } else if matches!(reason, "edit" | "build") {
                 "stage"
             } else {
                 "restore"
@@ -357,6 +358,13 @@ impl Tree {
         }
         out.sort_by(|a, b| b.cmp(a));
         Ok(out)
+    }
+    pub fn table(&self, path: &str) -> Result<crate::acpi::Header> {
+        ensure!(
+            path.starts_with("OC/ACPI/") && path.ends_with(".aml"),
+            "path"
+        );
+        Ok(crate::acpi::inspect(self.files.get(path).context("path")?))
     }
     fn config(&self) -> Result<Value> {
         let bytes = self.files.get(CONFIG).context("missing")?;
@@ -531,16 +539,10 @@ impl Tree {
         }
         for (path, data) in &self.files {
             if path.starts_with("OC/ACPI/") && path.ends_with(".aml") {
-                let good = data.len() >= 36
-                    && u32::from_le_bytes(data[4..8].try_into().unwrap_or_default()) as usize
-                        == data.len()
-                    && data.iter().fold(0u8, |n, b| n.wrapping_add(*b)) == 0;
-                r.acpi.push((
-                    path.clone(),
-                    String::from_utf8_lossy(&data[..data.len().min(4)]).into_owned(),
-                    data.len(),
-                    good,
-                ));
+                let header = crate::acpi::inspect(data);
+                let good = header.valid;
+                r.acpi
+                    .push((path.clone(), header.signature, data.len(), good));
                 if !good {
                     r.issues.push(("checksum".into(), path.clone()));
                 }

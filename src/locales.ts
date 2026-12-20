@@ -20,6 +20,18 @@ export const names = [
   ["Updates", "Обновления"],
 ] as const;
 export const messages: Record<string, [string, string]> = {
+  usb: [
+    "Cannot read a unique port map. Check the USB devices and retry.",
+    "Не удалось получить однозначную карту портов. Проверьте устройства USB и повторите поиск.",
+  ],
+  archive: [
+    "Install the matching archive with scripts/validator.sh.",
+    "Установите соответствующий архив через scripts/validator.sh.",
+  ],
+  vault: [
+    "Building a sealed EFI is unavailable.",
+    "Сборка EFI с Vault недоступна.",
+  ],
   storage: [
     "Connect the storage volume or select a writable folder. A new evytools directory will be used there.",
     "Подключите диск или выберите доступную для записи папку. В ней будет использоваться каталог evytools.",
@@ -213,10 +225,6 @@ export const copy = {
   openAnOpencoreLogPanicReport: [
     "Open an OpenCore log, panic report or verbose trace up to 32 MiB. Original lines may contain identifiers.",
     "Откройте лог OpenCore, panic или verbose до 32 MiB. Исходные строки могут содержать идентификаторы.",
-  ],
-  connectOneDeviceAtATime: [
-    "Connect one device at a time and rescan to compare location_id.",
-    "Подключайте устройства по одному и обновляйте список для сверки location_id.",
   ],
   quickScan: ["Quick scan", "Быстрая проверка"],
   history: ["History", "История"],

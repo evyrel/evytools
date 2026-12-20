@@ -1172,10 +1172,9 @@ nav .indicator path {
 }
 .plist-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(96px, 0.58fr) minmax(
-      140px,
-      1.35fr
-    ) 32px;
+  grid-template-columns:
+    minmax(120px, 1fr) minmax(96px, 0.58fr) minmax(140px, 1.35fr)
+    32px;
   align-items: center;
   gap: 12px;
   padding: 8px 0;
@@ -1227,4 +1226,38 @@ nav .indicator path {
 }
 .page-12 .panel > .buttons {
   margin-block: 12px;
+}
+.usb-grid,
+.table-pair {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.usb-grid .panel,
+.table-pair article {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  background: linear-gradient(135deg, #ffffff09, transparent), var(--panel);
+  border-radius: 16px;
+  padding: 16px;
+}
+.usb-grid input {
+  width: 100%;
+  min-width: 0;
+}
+.usb-grid .detected {
+  border-color: #83e5c4;
+}
+.delta {
+  color: #ffcf83;
+}
+.table-pair code,
+.page-1 .row code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.page-6 .port-list {
+  margin-top: 18px;
 }

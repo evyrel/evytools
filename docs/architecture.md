@@ -21,6 +21,12 @@ rusqlite keeps the bundled sqlite engine and synchronous transactions in the ind
 - boot analysis reads imports up to 32 mib, groups keyword matches and compares the first 10000 lines, limited to 1024 bytes each without splitting valid UTF-8 characters. the first different line ignores leading timing fields. an error keyword alone cannot establish a cause.
 - local reports contain selected counts and rule codes. a manual version check contacts the public github releases endpoint for a fixed list of projects. machine data is never included.
 
+## USB, ACPI and EFI assembly
+
+- the USB mapper reads AppleUSBHostPort entries from ioreg. a unique nonzero locationID identifies each observed port. missing child information stays unknown. the app stores labels by location in SQLite. changes to the controller or hub topology can invalidate labels. exported plists include locations, port numbers, hub flags, available connector and connection values and labels. keep them private. they omit device names and serial fields.
+- ACPI inspection reads the standard 36-byte table header, compares declared and actual byte counts, checks the signature and sums all bytes modulo 256. SHA-256 distinguishes tables with matching headers. these checks do not interpret AML or replace iasl.
+- the builder reads the local oc.zip after matching its SHA-256 against resources/validators.txt. it can supply BOOT/BOOTx64.efi, OC/OpenCore.efi and enabled drivers and tools from X64/EFI. an existing loader must match the selected version. vault files block assembly. no existing file is replaced. preview and confirmation both run the matching ocvalidate. confirmation checks the candidate digest, saves and verifies a backup and writes a separate staging tree. review outstanding findings, including missing third-party files. successful configuration validation does not establish bootability.
+
 ## diagnostic coverage
 
 only a full scan can produce a score. starting a scan clears the previous hardware results, including on cancellation. SMART ignores partitions and virtual disks. a physical disk reporting Failing fails the check. otherwise all whole disks must have a known type and every physical disk must report Verified, with at least one physical disk present.

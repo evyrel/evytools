@@ -1,8 +1,10 @@
+pub mod acpi;
 pub mod efi;
 pub mod monitor;
 pub mod storage;
 pub mod system;
 pub mod trace;
+pub mod usb;
 use anyhow::{Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{

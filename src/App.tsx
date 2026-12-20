@@ -1,3 +1,12 @@
+import {
+  Mapper,
+  Builder,
+  Tables,
+  useWorkbench,
+  assembly,
+  header,
+  type WorkAction,
+} from "./Workbench";
 import { PlistEditor } from "./PlistEditor";
 import { Backups, type BackupAction } from "./Backups";
 import {
@@ -75,6 +84,7 @@ type Action =
     }
   | { kind: "scan"; full: boolean }
   | { kind: "settings"; prefs: M.Prefs }
+  | WorkAction
   | BackupAction
   | { kind: "preview"; edits: M.Edit[] }
   | {
@@ -87,6 +97,7 @@ type Action =
   | { kind: "reveal"; area: "backups" | "reports" | "staging" }
   | { kind: "stage"; edits: M.Edit[]; digest: string };
 export function App() {
+  const work = useWorkbench();
   const [p, set] = useState(defaults),
     [page, nav] = useState(0),
     [busy, working] = useState(""),
@@ -168,6 +179,7 @@ export function App() {
           const v = M.start.parse(data);
           set(v.prefs ?? defaults);
           store(v.path);
+          work.reset();
           list(v.backups);
           inspect(undefined);
           setComparison(undefined);
@@ -195,6 +207,8 @@ export function App() {
         case "zip":
           if (action.kind === "partition" && action.finder) break;
           review(M.review.parse(data));
+          work.setPlan(undefined);
+          work.setTables([]);
           compare(undefined);
           validate(undefined);
           staged(undefined);
@@ -204,6 +218,30 @@ export function App() {
           select(0);
           go(1);
           break;
+        case "usbScan":
+          work.scan(data);
+          break;
+        case "usbMap":
+          tell(
+            action.export
+              ? t(...copy.savedToReports) + " | " + z.string().parse(data)
+              : t("Port labels saved", "Подписи портов сохранены"),
+          );
+          break;
+        case "acpi": {
+          const result = header.parse(data);
+          work.setTables((old) => [result, ...old.slice(0, 1)]);
+          break;
+        }
+        case "assemble": {
+          const result = assembly.parse(data);
+          work.setPlan(result);
+          if (result[1])
+            tell(
+              t("Built in staging", "Собрано в staging") + " | " + result[1][1],
+            );
+          break;
+        }
         case "backups":
           list(strings.parse(data));
           break;
@@ -276,6 +314,7 @@ export function App() {
       }
       return true;
     } catch (e) {
+      if (kind === "assemble") work.setPlan(undefined);
       if (kind === "snapshot" || kind === "restore" || kind === "exportBackup")
         inspect(undefined);
       if (kind === "compareBackups") {
@@ -290,7 +329,7 @@ export function App() {
       }
       return false;
     } finally {
-      if (kind === "stage") {
+      if (kind === "stage" || (action.kind === "assemble" && action.digest)) {
         try {
           list(
             strings.parse(await invoke("run", { action: { kind: "backups" } })),
@@ -789,6 +828,16 @@ export function App() {
           </div>
           {tab === 0 && (
             <>
+              <Builder
+                key={r.files["OC/config.plist"]}
+                work={work}
+                t={t}
+                run={run}
+                busy={!!busy}
+                review={r}
+                findings={findings}
+                reveal={reveal("staging")}
+              />
               <Section
                 title="OpenCore"
                 tools={<small>{r.version || unknown}</small>}
@@ -960,6 +1009,13 @@ export function App() {
           )}
           {page === 6 && (
             <>
+              <Mapper
+                t={t}
+                run={run}
+                busy={!!busy}
+                work={work}
+                reveal={reveal("reports")}
+              />
               <div className="port-list">
                 {m?.groups.SPUSBDataType?.map((dev, i) => (
                   <div className="panel" key={i}>
@@ -973,7 +1029,6 @@ export function App() {
                   </div>
                 ))}
               </div>
-              {hint(t(...copy.connectOneDeviceAtATime))}
             </>
           )}
           {page === 8 && (
@@ -1157,21 +1212,11 @@ export function App() {
       );
       break;
     case 10:
-      body = !r ? (
-        prompt
-      ) : (
-        <Section title="OC/ACPI" tools={pick}>
-          {r.acpi.length ? (
-            r.acpi.map(([path, s, n, b]) => (
-              <Row key={path} name={path}>
-                {s} · {M.size(n)}
-                {status(b)}
-              </Row>
-            ))
-          ) : (
-            <p>{empty}</p>
-          )}
-        </Section>
+      body = (
+        <>
+          <Tables work={work} t={t} run={run} busy={!!busy} review={r} />
+          {r ? pick : prompt}
+        </>
       );
       break;
     case 11:
@@ -1386,7 +1431,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">0.2.0-alpha.3</Row>
+            <Row name="evytools">0.2.0-alpha.4</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />

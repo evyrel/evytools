@@ -1,10 +1,10 @@
 # interface | интерфейс
 
-evytools 0.2.0-alpha.3 (overview, diagnostics, hardware, settings) · 0.2.0-alpha.2 (other views) · macOS · 1240 x 800
+evytools 0.2.0-alpha.4 (EFI, USB, ACPI) · 0.2.0-alpha.3 (overview, diagnostics, hardware, settings) · 0.2.0-alpha.2 (other views) · macOS · 1240 x 800
 
-native app captures with hardware details, identifiers and local paths hidden before capture. the EFI, kext, ACPI and boot views show the import workflow.
+native app captures with hardware details, identifiers and local paths hidden before capture. the EFI and ACPI captures use the official OpenCore 1.0.8 Sample.plist without boot files. the findings refer to this incomplete sample.
 
-снимки окна приложения. сведения о комплектующих, идентификаторы и локальные пути скрыты до съёмки. разделы EFI, kext, ACPI и загрузки показаны до импорта.
+снимки окна приложения. сведения о комплектующих, идентификаторы и локальные пути скрыты до съёмки. для снимков EFI и ACPI открыт официальный Sample.plist из OpenCore 1.0.8 без загрузочных файлов. замечания относятся к этому неполному примеру.
 
 [evytools](../readme.md)
 
@@ -51,3 +51,9 @@ native app captures with hardware details, identifiers and local paths hidden be
 | мониторинг | запись показателей |
 | --- | --- |
 | ![мониторинг](assets/screenshots/hardware-ru.webp) | ![настройки](assets/screenshots/settings-ru.webp) |
+
+| конструктор EFI | таблицы ACPI |
+| --- | --- |
+| ![сборка EFI](assets/screenshots/efi-ru.webp) | ![таблицы ACPI](assets/screenshots/acpi-ru.webp) |
+
+![карта USB](assets/screenshots/usb-ru.webp)

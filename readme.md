@@ -22,7 +22,7 @@
 
 ## english
 
-**0.2.0-alpha.3 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.2.0-alpha.4 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
 
 ### installation and requirements
 
@@ -41,6 +41,10 @@ enable 7-day recording in settings to save up to one reading per minute while th
 open help to revisit the first-launch introduction. use the appearance settings for larger text, compact rows or darker glass. press **⌘K** to find a tool or an offline guide. use the sidebar to switch between the hardware overview, disk layout, EFI inspector and boot logs. settings control language, motion, sidebar size and scan history. advanced mode reveals raw fields, disk identifiers and reported mount paths. turn off transparency and motion in settings if needed.
 
 ### features and usage
+
+- **USB.** scan ports, connect a device, rescan and filter changes. save labels locally or export a private plist in reports. the map describes observed ports and cannot be installed as a kext.
+- **ACPI.** open an AML or DAT file up to 4 MiB. compare the last two headers, lengths, checksums and SHA-256 values. you can also select an AML from the imported EFI.
+- **EFI builder.** import a folder with OC/config.plist. install a matching archive with `bash scripts/validator.sh 1.0.8` or another supported version. preview the additions, review findings and confirm to create a backup and a candidate in staging. the builder only adds missing OpenCore files. supply your own kexts, ACPI and configuration.
 
 - **system.** run a scan to check CPU, memory, graphics, audio, USB, PCI, network and disks. open an EFI snapshot for boot checks. the score gives each applicable check equal weight. network, sleep and updates have separate pages. sleep displays power settings, active assertions and matching events from an imported log.
 - **EFI.** open a folder containing OC or BOOT, or import a ZIP. expand a folder in the SHA-256 tab, select a file to inspect its hash and review XML or binary plists. review missing paths, kext dependencies, load order and AML checksums. reopen the snapshot after external edits. for an already mounted EFI partition, check the parent disk before opening it in Finder or importing it.
@@ -85,7 +89,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 0.2.0-alpha.3 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
+**предварительная версия 0.2.0-alpha.4 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
 
 ### установка и требования
 
@@ -104,6 +108,10 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 в справке можно заново открыть знакомство с приложением. в настройках оформления доступны увеличенный текст, компактные строки и затемнение стекла. нажмите **⌘K** для поиска инструментов и справки. в боковом меню доступны обзор оборудования, структура дисков, проверка EFI и журналы загрузки. в настройках можно сменить язык, настроить анимацию, ширину меню и историю сканирования. расширенный режим показывает имена полей, идентификаторы дисков и доступные точки монтирования. анимацию и прозрачность можно отключить.
 
 ### возможности и работа с данными
+
+- **USB.** найдите порты, подключите устройство, обновите карту и отфильтруйте изменения. сохраните подписи или экспортируйте личный plist в reports. карта описывает обнаруженные порты. устанавливать её как kext нельзя.
+- **ACPI.** откройте AML или DAT до 4 МиБ либо выберите AML из импортированной EFI. сравните заголовки, длину, контрольную сумму и SHA-256 двух последних таблиц.
+- **конструктор EFI.** импортируйте папку с OC/config.plist. установите нужный архив командой `bash scripts/validator.sh 1.0.8`, указав подходящую версию. проверьте состав и замечания, затем подтвердите создание резервной копии и кандидата в staging. конструктор добавляет только отсутствующие файлы OpenCore. конфигурацию, kext и ACPI нужно подготовить самостоятельно.
 
 - **система.** запустите сканирование для проверки процессора, памяти, графики, звука, USB, PCI, сети и дисков. откройте снимок EFI для проверки загрузчика. у всех применимых проверок одинаковый вес. сеть, сон и обновления вынесены в отдельные разделы. в разделе сна доступны параметры питания, блокировки сна и события из открытого журнала.
 - **EFI.** откройте папку с OC или BOOT либо импортируйте ZIP. раскройте папку на вкладке SHA-256, выберите файл для просмотра хеша и проверьте XML или бинарный plist. обратите внимание на отсутствующие файлы, зависимости и порядок загрузки kext, контрольные суммы AML. после внешних правок откройте снимок заново. у смонтированного раздела EFI проверьте родительский диск перед импортом или открытием в Finder.

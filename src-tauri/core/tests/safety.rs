@@ -301,3 +301,45 @@ fn reject_changed_mount() {
         assert!(verified_mount(&disks, id, parent, uuid).is_err());
     }
 }
+
+#[tokio::test]
+#[ignore = "requires pinned OpenCore distribution and Intel macOS"]
+async fn local_workbench() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().canonicalize()?;
+    let store = Storage::open(&root)?;
+    let ports = evy_core::usb::scan(&store).await?;
+    assert!(!ports.is_empty());
+    evy_core::usb::save(&store, &ports, &Default::default(), true)?;
+    let source = std::path::PathBuf::from(std::env::var("EVY_HOME")?).join("dependencies/opencore");
+    let dist = store.dir("dependencies/opencore")?;
+    store.dir("dependencies/opencore/Utilities/ocvalidate")?;
+    for file in ["oc.zip", "Utilities/ocvalidate/ocvalidate"] {
+        fs::copy(source.join(file), dist.join(file))?;
+    }
+    let input = root.join("original/OC");
+    fs::create_dir_all(&input)?;
+    fs::copy(source.join("Docs/Sample.plist"), input.join("config.plist"))?;
+    let stop = AtomicBool::new(false);
+    let tree = Tree::load(&root.join("original"), &stop)?;
+    let (plan, result) = tree.assemble(&store, "1.0.8", None, &stop).await?;
+    assert!(result.is_none() && plan.valid);
+    assert!(plan.added.contains_key("BOOT/BOOTx64.efi"));
+    assert!(plan.added.contains_key("OC/OpenCore.efi"));
+    assert!(
+        tree.assemble(&store, "1.0.8", Some("changed"), &stop)
+            .await
+            .is_err()
+    );
+    assert!(Tree::list(&store)?.is_empty());
+    let (_, saved) = tree
+        .assemble(&store, "1.0.8", Some(&plan.digest), &stop)
+        .await?;
+    let (backup, id) = saved.unwrap();
+    assert!(tree.diff(&Tree::verify(&store, &backup, &stop)?).is_empty());
+    let copy = Tree::load(&store.dir("staging")?.join(id), &stop)?;
+    assert_eq!(copy.review().version.as_deref(), Some("1.0.8"));
+    assert!(!input.join("OpenCore.efi").exists());
+    assert!(tree.diff(&copy).values().all(|x| x == "+"));
+    Ok(())
+}
