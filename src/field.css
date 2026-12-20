@@ -1,0 +1,36 @@
+.field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.field canvas {
+  width: 62%;
+  height: 100%;
+}
+.field div {
+  position: absolute;
+  top: 7%;
+  left: -20%;
+  height: 90%;
+  width: 80%;
+  background: radial-gradient(ellipse, #ffffff14, transparent 70%);
+  animation: drift 36s ease-in-out alternate infinite;
+}
+.field [hidden] + div {
+  animation-play-state: paused;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(-4%, 6%, 0);
+  }
+  to {
+    transform: translate3d(12%, -6%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field div {
+    animation: none;
+  }
+}
