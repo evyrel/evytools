@@ -55,3 +55,5 @@ the native window uses the sidebar visual effect, a transparent title bar and th
 the system font stack lets macOS choose the optical size. page headings use 32 px at weight 700 and the health score uses 52 px with tabular figures. local Phosphor SVG modules are imported through src/icons.ts. no font files or icon downloads are required at runtime. reduced motion disables page transforms and transitions. transparency can be disabled in settings.
 
 the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep raw captures outside the repository. only reviewed webp images with hardware and personal details hidden may be published.
+
+The active monitor owns a single sequential polling loop. Hiding the webview clears its timer and CPU baseline. Missing ticks, counter resets and zero elapsed ticks yield no load. The next valid interval starts a new series.

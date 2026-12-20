@@ -1,8 +1,9 @@
+import { useTelemetry } from "./telemetry";
 import { explain, logGuide } from "./logGuide";
 import { copy } from "./locales";
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { size, averages, sample, memoryPair, type Log, logPage } from "./model";
+import { size, averages, memoryPair, type Log, logPage } from "./model";
 import * as I from "./icons";
 export type T = (en: string, ru: string) => string;
 export function Row({
@@ -172,41 +173,7 @@ export function Monitor({
   compact?: boolean;
   ram?: number;
 }) {
-  const [data, set] = useState<ReturnType<typeof sample.parse>>();
-  const [history, points] = useState<number[]>([]);
-  useEffect(() => {
-    let active = true,
-      prev: number[] = [];
-    let timer: number;
-    async function tick() {
-      if (!document.hidden) {
-        try {
-          const v = sample.parse(await invoke("sample"));
-          if (!active) return;
-          set(v);
-          const d = v.ticks.map((n, i) => n - prev[i]),
-            total = d.reduce((a, b) => a + b, 0);
-          if (total > 0 && d.every((x) => x >= 0))
-            points((h) => [
-              ...h.slice(-59),
-              Math.round(100 - (100 * d[2]) / total),
-            ]);
-          prev = v.ticks;
-        } catch {
-          if (!active) return;
-          prev = [];
-          points([]);
-          set(undefined);
-        }
-      }
-      if (active) timer = window.setTimeout(tick, interval * 1000);
-    }
-    void tick();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [interval]);
+  const { data, history } = useTelemetry(interval);
   return (
     <Section
       title={t(...copy.liveMonitor)}
