@@ -1,0 +1,13 @@
+# evytools 2.0 - visual reconstruction
+
+The supplied 2026 x 1440 image governs geometry. Coordinates below are pixel estimates from the raster, before scaling. Reference credit: Taras Oliinyk / [U1CORE](https://u1core.com), [IQON](https://dribbble.com/shots/25938567-IQON-High-Performance-System-Monitoring-UI-UX-Design). The [extended study](https://contra.com/p/XMPrgE7c-iqon-or-high-performance-system-monitoring-uiux-design) also shows paired hardware panels, live charts and tabbed comparisons. Its studio reel gives no reliable gauge timing. [Additional view one](https://dribbble.com/shots/27153522-Saas-Platform-IQON) and [view two](https://dribbble.com/shots/27152577-Saas-Platform-IQON) did not expose measurable full-resolution artwork here. No source graphics ship.
+
+| element | x, y | width x height | details |
+| --- | --- | --- | --- |
+| sidebar | 9, 11 | 318 x 1425 | selected row 32,124 273 x 50 radius 14, pitch 55 |
+| health | 378, 283 | 199 x 668 | bar 409,424 33 x 496, 40 ticks at 12.42, every fifth longer |
+| CPU, GPU | 598 / 1293, 283 | 674 x 311 | radius 28, icon inset 31 size 70 radius 20 |
+| memory, volume | 598 / 1293, 615 | 674 x 336 | lower baseline 883 |
+| actions | 378 / 1183, 1022 / 1156 | 784 x 113 | icon center 60,57 text inset 108, chevron diameter 36 |
+
+Angular sampling at radii 146-184 around (1044,538) and (1739,538) gives 32 rays including endpoints, 180/31 degrees apart. Radii 140-191, stroke 2-3. Number centered 68 above baseline, label 24 above. Type sizes 60/26/20, card heading 31, secondary 20, action 20/16. Detail control 135 x 49 with 14 radius. Dot pitch about 9.35. Relative unit = available content width / 1590. Use SF via native system stack, one CSS pixel borders and legibility floors at narrow sizes. Center vertically after removing greeting and account. Use system traffic lights. Hover, focus, pressed and motion timings are implementation choices where stills provide no evidence.
