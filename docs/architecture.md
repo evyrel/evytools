@@ -57,3 +57,5 @@ the system font stack lets macOS choose the optical size. page headings use 32 p
 the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep raw captures outside the repository. only reviewed webp images with hardware and personal details hidden may be published.
 
 The active monitor owns a single sequential polling loop. Hiding the webview clears its timer and CPU baseline. Missing ticks, counter resets and zero elapsed ticks yield no load. The next valid interval starts a new series.
+
+Volume readings come from statfs on /System/Volumes/Data in a blocking task. The fraction unavailable to the current user includes shared APFS allocation. This is a volume view. A physical SSD type or device model cannot be inferred from the mount path. GPU load is the maximum available IOAccelerator counter.

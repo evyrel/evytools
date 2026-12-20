@@ -130,6 +130,7 @@ export const sample = z.object({
   swap: num.nullable(),
   uptime: num.nullable(),
   available: num.nullable(),
+  capacity: num.positive().nullish(),
 });
 const line = z.tuple([num, str, str, bool]);
 const side = z.tuple([num, str]);

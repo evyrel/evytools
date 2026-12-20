@@ -348,6 +348,7 @@ pub struct Sample {
     swap: Option<u64>,
     uptime: Option<u64>,
     available: Option<u64>,
+    capacity: Option<u64>,
 }
 fn memory_fields(vm: &str) -> BTreeMap<String, u64> {
     let mut values = BTreeMap::new();
@@ -448,13 +449,26 @@ async fn gpu_load() -> Option<u64> {
         .max()
 }
 
+fn volume_space() -> Option<(u64, u64)> {
+    let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // macOS initializes the full structure on success. No user path crosses the FFI boundary.
+    if unsafe { libc::statfs(c"/System/Volumes/Data".as_ptr(), info.as_mut_ptr()) } != 0 {
+        return None;
+    }
+    let info = unsafe { info.assume_init() };
+    let unit = u64::from(info.f_bsize);
+    let capacity = info.f_blocks.checked_mul(unit)?;
+    let available = info.f_bavail.checked_mul(unit)?;
+    (capacity > 0 && available <= capacity).then_some((capacity, available))
+}
+
 pub async fn sample() -> Sample {
-    let (gpu, vm, swap, boot, df, pressure) = tokio::join!(
+    let (gpu, vm, swap, boot, space, pressure) = tokio::join!(
         gpu_load(),
         text("/usr/bin/vm_stat", &[]),
         text("/usr/sbin/sysctl", &["-n", "vm.swapusage"]),
         text("/usr/sbin/sysctl", &["-n", "kern.boottime"]),
-        text("/bin/df", &["-k", "/System/Volumes/Data"]),
+        tokio::task::spawn_blocking(volume_space),
         text(
             "/usr/sbin/sysctl",
             &["-n", "kern.memorystatus_vm_pressure_level"]
@@ -474,6 +488,7 @@ pub async fn sample() -> Sample {
             &mut count,
         )
     };
+    let space = space.ok().flatten();
     Sample {
         gpu,
         ticks: if status == 0 {
@@ -490,12 +505,8 @@ pub async fn sample() -> Sample {
             .and_then(|s| s.split(',').next())
             .and_then(|s| s.parse().ok())
             .map(|n| crate::now().saturating_sub(n)),
-        available: df
-            .lines()
-            .nth(1)
-            .and_then(|s| s.split_whitespace().nth(3))
-            .and_then(|v| v.parse::<u64>().ok())
-            .map(|v| v * 1024),
+        available: space.map(|v| v.1),
+        capacity: space.map(|v| v.0),
     }
 }
 pub async fn volume_id(path: &std::path::Path) -> Result<String> {
