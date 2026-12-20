@@ -1,5 +1,9 @@
 # roadmap
 
+## 0.2.0-alpha.5
+
+- search and compare full logs, inspect the last 50 sleep events and search from the offline catalog
+
 ## 0.2.0-alpha.4
 
 - observed USB port map, saved labels and plist export
@@ -30,7 +34,7 @@
 | EFI and disks | inspect disks, import a mounted partition, folder or ZIP, add missing OpenCore files | independent boot tests |
 | config.plist and OpenCore | typed tree editor, preview, staging, four matching validators | more version pins |
 | backups | verify hashes, compare snapshots, export and restore to staging | independent recovery media tests |
-| boot logs and help | keyword matches, repeat counts, comparison, offline articles | comparison beyond 10000 lines and a larger error catalog |
+| boot logs and help | full log search and comparison, repeat counts, offline articles | more rules and event context |
 | kext | inspect metadata, dependencies and load order | managed installation and rollback |
 | GPU, audio, network and sleep | device reports, power settings and local checks | hardware-specific diagnostic rules |
 | USB and ACPI | port mapping, report export, AML header comparison | installable maps and iasl |
@@ -49,7 +53,7 @@ privileged changes require an independently tested authorization and recovery pa
 
 ## русский
 
-в первой сборке обновлены диагностика, показатели памяти, оформление и навигация. во второй сборке появились проверка смонтированного раздела перед импортом, редактор дерева plist, подбор версии ocvalidate и сравнение копий. в третьей сборке появились семидневная история и показания GPU. для итоговой оценки теперь требуется полное сканирование. в четвёртой сборке добавлены карта USB, сравнение ACPI и конструктор EFI. впереди интеграция iasl, анализ больших журналов и фоновый мониторинг. также запланированы уведомления и перенос хранилища.
+в первой сборке обновлены диагностика, показатели памяти, оформление и навигация. во второй сборке появились проверка смонтированного раздела перед импортом, редактор дерева plist, подбор версии ocvalidate и сравнение копий. в третьей сборке появились семидневная история и показания GPU. для итоговой оценки теперь требуется полное сканирование. в четвёртой сборке добавлены карта USB, сравнение ACPI и конструктор EFI. в пятой сборке доступен поиск по всему журналу. впереди интеграция iasl и фоновый мониторинг. также запланированы уведомления и перенос хранилища.
 
 ## границы модулей
 
@@ -58,7 +62,7 @@ privileged changes require an independently tested authorization and recovery pa
 | EFI и диски | просмотр дисков, импорт смонтированного раздела, папки или ZIP, добавление файлов OpenCore | независимая проверка загрузки |
 | config.plist и OpenCore | редактор дерева, предпросмотр, рабочая копия, четыре версии валидатора | дополнительные версии |
 | резервные копии | проверка хешей, сравнение, экспорт, восстановление в staging | испытания на отдельном носителе |
-| журналы и справка | поиск по ключевым словам, повторы, сравнение, локальные статьи | сравнение за пределами 10000 строк и расширенный каталог ошибок |
+| журналы и справка | поиск и сравнение полных журналов, повторы, локальные статьи | новые правила и контекст событий |
 | kext | метаданные, зависимости, порядок загрузки | установка и откат |
 | GPU, аудио, сеть и сон | сведения об устройствах, параметры питания, локальные проверки | правила диагностики для конкретного оборудования |
 | USB и ACPI | карта портов, экспорт отчёта, сравнение заголовков AML | установочная карта, iasl |

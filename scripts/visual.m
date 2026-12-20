@@ -3,13 +3,19 @@
 
 static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waiting) {
     NSArray *pages = @[@"overview",@"diagnostics",@"efi",@"boot",@"kext",@"acpi",@"nvram",@"hardware",@"graphics",@"audio",@"network",@"usb",@"disks",@"sleep",@"backups",@"updates",@"tools",@"help",@"settings"];
+    if (NSProcessInfo.processInfo.environment[@"EVY_VISUAL_LOG"]) {
+        pages = [pages arrayByAddingObject:@"timeline"];
+    }
     if (i == pages.count || retry > 240) {
         NSLog(@"visual audit stopped at %lu", (unsigned long)i);
         return;
     }
     NSString *script = waiting
         ? @"(() => {const c=document.querySelector('.content'); return !!c && getComputedStyle(c).opacity==='1' && !document.querySelector('[role=status]') && document.fonts.status==='loaded'})()"
-        : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)i];
+        : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)(i == 19 ? 3 : i)];
+    if (waiting && i == 19) {
+        script = @"(() => { if(document.querySelector('[role=status]'))return false; const open=document.querySelector('.page-2 .empty button.primary'); if(open){open.click();return false} return !!document.querySelector('.page-2 .timeline') })()";
+    }
     if (waiting && i == 2 && NSProcessInfo.processInfo.environment[@"EVY_VISUAL_SAMPLE"]) {
         script = @"(() => { if(document.querySelector('[role=status]'))return false; const open=document.querySelector('.page-1 .empty button.primary'); if(open){open.click();return false} return !!document.querySelector('.page-1 .tabs') })()";
     }

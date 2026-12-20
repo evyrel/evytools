@@ -1,5 +1,13 @@
 # changelog
 
+## 0.2.0-alpha.5 · 2026-12-20 · preview
+
+- search and compare complete boot logs up to 32 MiB each, including long lines and events after entry 10000
+- show 100 results per page, retain the last 50 sleep and wake events and clear logs on request
+- add a bilingual reference with ten search terms and reduce false keyword matches
+
+поиск и сравнение охватывают весь журнал. добавлены переход к странице, очистка журналов и справочник сообщений. раздел сна показывает последние 50 событий из всего файла.
+
 ## 0.2.0-alpha.4 · 2026-12-20 · preview
 
 - map USB ports, compare two snapshots, save physical labels and export a private plist

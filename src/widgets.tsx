@@ -1,14 +1,8 @@
+import { explain, logGuide } from "./logGuide";
 import { copy } from "./locales";
 import { useState, useEffect, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  size,
-  averages,
-  sample,
-  memoryPair,
-  type Log,
-  firstDifference,
-} from "./model";
+import { size, averages, sample, memoryPair, type Log, logPage } from "./model";
 import * as I from "./icons";
 export type T = (en: string, ru: string) => string;
 export function Row({
@@ -325,18 +319,69 @@ function logLabel(s: string, t: T) {
   const [group, keyword] = s.split(" | ");
   return [keys[group] ?? group, keyword].filter(Boolean).join(" | ");
 }
+export function Guide({ t, select }: { t: T; select?: (key: string) => void }) {
+  return (
+    <Section title={t("Boot log reference", "Справочник сообщений загрузки")}>
+      <p>
+        {t(
+          "These entries suggest what to inspect. A match alone does not identify the cause.",
+          "Здесь собраны подсказки для проверки. Одного совпадения недостаточно для определения причины.",
+        )}
+      </p>
+      {logGuide.map(([key, en, ru]) => (
+        <details key={key}>
+          <summary>
+            <code>{key}</code>
+          </summary>
+          <p>{t(en, ru)}</p>
+          {select && (
+            <button onClick={() => select(key)}>
+              {t("Find in log", "Найти в журнале")}
+            </button>
+          )}
+        </details>
+      ))}
+    </Section>
+  );
+}
 export function Logs({ logs, t }: { logs: Log[]; t: T }) {
-  const [query, set] = useState(""),
-    [only, toggle] = useState(false),
-    [page, go] = useState(0);
+  const [query, set] = useState("");
+  const [only, toggle] = useState(false);
+  const [applied, apply] = useState({ query: "", only: false });
+  const [page, go] = useState(0);
+  const [jump, setJump] = useState("1");
+  const [pending, wait] = useState(false);
+  const [failed, fail] = useState(false);
   const [selected, focus] = useState<number>();
+  const [result, update] = useState<ReturnType<typeof logPage.parse>>();
   const log = logs[0];
   if (!log) return null;
-  const rows = log.lines.filter(
-    (l) => (!only || l[3]) && l[2].toLowerCase().includes(query.toLowerCase()),
-  );
-  const hit = rows.find((r) => r[0] === selected);
-  const diff = logs[1] ? firstDifference(logs[1], log) : -1;
+  const rows = result?.lines ?? log.lines;
+  const count = result?.count ?? log.total;
+  const pages = Math.max(1, Math.ceil(count / 100));
+  const hit = rows.find((row) => row[0] === selected);
+  const tip = hit && explain(hit[2]);
+  async function search(index: number, filter = applied) {
+    if (pending) return;
+    wait(true);
+    fail(false);
+    try {
+      const response = await invoke("log_page", {
+        id: log.id,
+        index,
+        ...filter,
+      });
+      update(logPage.parse(response));
+      apply(filter);
+      go(index);
+      setJump(String(index + 1));
+      focus(undefined);
+    } catch {
+      fail(true);
+    } finally {
+      wait(false);
+    }
+  }
   return (
     <>
       <Section
@@ -348,76 +393,147 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
             {v}
           </Row>
         ))}
-        {logs[1] && (
-          <Row name={t(...copy.firstDifference)}>
-            {diff < 0 ? (
-              "-"
-            ) : (
-              <pre>
-                {[logs[1].lines[diff]?.[2], log.lines[diff]?.[2]].join("\n")}
-              </pre>
-            )}
-          </Row>
-        )}
-        <div className="flow">
+        {logs[1] &&
+          (log.difference ? (
+            <details open>
+              <summary>{t(...copy.firstDifference)}</summary>
+              {log.difference.map((side, i) => (
+                <Row
+                  key={i}
+                  name={
+                    i ? t("Current", "Текущий") : t("Previous", "Предыдущий")
+                  }
+                >
+                  {side ? (
+                    <pre>
+                      {side[0]} · {side[1]}
+                    </pre>
+                  ) : (
+                    t("End of file", "Конец файла")
+                  )}
+                </Row>
+              ))}
+            </details>
+          ) : (
+            <p>
+              {t(
+                "No differences after ignoring empty lines and leading time fields.",
+                "Без учёта пустых строк и начальных меток времени различий нет.",
+              )}
+            </p>
+          ))}
+        <form
+          className="buttons log-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void search(0, { query, only });
+          }}
+        >
           <input
+            type="search"
+            maxLength={128}
             placeholder={t(...copy.filterLines)}
             value={query}
-            onChange={(e) => {
-              set(e.target.value);
-              go(0);
-            }}
+            onChange={(e) => set(e.target.value)}
           />
           <label>
             <input
               type="checkbox"
               checked={only}
-              onChange={() => {
-                toggle(!only);
-                go(0);
-              }}
+              onChange={() => toggle(!only)}
             />
             {t(...copy.matchesOnly)}
           </label>
-          <button disabled={!page} onClick={() => go(page - 1)}>
+          <button disabled={pending}>{t("Find", "Найти")}</button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              set("");
+              toggle(false);
+              void search(0, { query: "", only: false });
+            }}
+          >
+            {t("Reset", "Сбросить")}
+          </button>
+        </form>
+        {failed && (
+          <p role="alert">
+            {t(
+              "Search failed. Previous results are still shown.",
+              "Поиск не выполнен. Показаны предыдущие результаты.",
+            )}
+          </p>
+        )}
+        <form
+          className="buttons log-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (Number(jump) >= 1 && Number(jump) <= pages)
+              void search(Number(jump) - 1);
+          }}
+        >
+          <small>
+            {t("Found", "Найдено")} · {count}
+          </small>
+          <button
+            type="button"
+            disabled={pending || !page}
+            onClick={() => search(page - 1)}
+            aria-label={t("Previous page", "Предыдущая страница")}
+          >
             ‹
           </button>
-          {page + 1}
+          <input
+            type="number"
+            required
+            min={1}
+            max={pages}
+            aria-label={t("Page", "Страница")}
+            value={jump}
+            onChange={(e) => setJump(e.target.value)}
+          />
+          <small>
+            {t("of", "из")} {pages}
+          </small>
           <button
-            disabled={(page + 1) * 100 >= rows.length}
-            onClick={() => go(page + 1)}
+            type="button"
+            disabled={pending || page + 1 >= pages}
+            onClick={() => search(page + 1)}
+            aria-label={t("Next page", "Следующая страница")}
           >
             ›
           </button>
-        </div>
-        {log.total > log.lines.length && (
-          <p>{t(...copy.showingFirst10000Entries)}</p>
-        )}
+          <button disabled={pending}>{t("Go", "Перейти")}</button>
+        </form>
+        <small>
+          {t(
+            "Long lines show an excerpt around the match. The source stays unchanged.",
+            "Для длинных строк показан фрагмент вокруг совпадения. Исходник сохраняется без изменений.",
+          )}
+        </small>
         {hit && (
           <div className="panel log-hint">
             <b>
               {hit[0]} · {logLabel(hit[1], t)}
             </b>
             <p>
-              {hit[3]
-                ? /timeout/i.test(hit[2])
+              {tip
+                ? t(tip[1], tip[2])
+                : hit[3]
                   ? t(
-                      "Timeout. Compare the preceding operation with a successful boot.",
-                      "Время ожидания истекло. Сравните предыдущую операцию с успешной загрузкой.",
+                      "Check nearby lines and the first difference before changing settings.",
+                      "Проверьте соседние события и первое отличие до изменения настроек.",
                     )
                   : t(
-                      "Error keyword. Check nearby lines and the first difference before changing settings.",
-                      "Найдено ключевое слово ошибки. Проверьте соседние события и первое отличие.",
-                    )
-                : t(
-                    "No error keyword on this line.",
-                    "В этой строке нет ключевых слов ошибки.",
-                  )}
+                      "No matching rule for this excerpt.",
+                      "Для этого фрагмента нет подходящего правила.",
+                    )}
             </p>
           </div>
         )}
-        <div className="timeline">
-          {rows.slice(page * 100, page * 100 + 100).map(([n, k, s, alert]) => (
+        <div className="timeline" key={JSON.stringify([page, applied])}>
+          {rows.map(([n, k, s, alert]) => (
             <button
               className={n === selected ? "active" : ""}
               key={n}
@@ -432,6 +548,17 @@ export function Logs({ logs, t }: { logs: Log[]; t: T }) {
           ))}
         </div>
       </Section>
+      <Guide
+        t={t}
+        select={(key) => {
+          set(key);
+          toggle(false);
+          void search(0, { query: key, only: false });
+          document
+            .querySelector(".page-2 .log-search")
+            ?.scrollIntoView({ block: "center" });
+        }}
+      />
     </>
   );
 }

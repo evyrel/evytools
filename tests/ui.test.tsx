@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import {
   diagnose,
   machine,
-  firstDifference,
+  trace,
   size,
   review,
   memoryPair,
@@ -49,13 +49,23 @@ test("localized score opens checks", () => {
   ])
     expect(pair.every(Boolean)).toBe(true);
 });
-test("compare ignores time prefix", () => {
+test("log response retains the original line numbers and a missing comparison side", () => {
+  const report = {
+    total: 10001,
+    repeats: {},
+    lines: [],
+    sleep: [[10001, "Wake"]],
+    difference: [null, [10001, "Wake"]],
+  };
+  const parsed = trace.parse({ id: "a", report });
+  expect(parsed.difference?.[0]).toBeNull();
+  expect(parsed.sleep[0][0]).toBe(10001);
   expect(
-    firstDifference(
-      { total: 1, lines: [[1, "oc", "00:013 OC", false]], repeats: {} },
-      { total: 1, lines: [[1, "oc", "00:045 OC", false]], repeats: {} },
-    ),
-  ).toBe(-1);
+    trace.safeParse({
+      id: "a",
+      report: { ...report, lines: Array(101).fill([1, "oc", "text", false]) },
+    }).success,
+  ).toBe(false);
 });
 test("a partial scan cannot return a perfect score", () => {
   const m = machine.parse({

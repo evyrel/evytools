@@ -558,3 +558,80 @@ test("port changes, ACPI comparison and confirmed EFI assembly", async ({
   await button("Back up and build").click();
   await expect(page.getByText("staged-id", { exact: true })).toBeVisible();
 });
+
+test("search late boot events, compare, then clear memory", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let index = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      value: {
+        invoke: async (
+          cmd: string,
+          args: {
+            action?: { kind: string };
+            query?: string;
+            index?: number;
+          } = {},
+        ) => {
+          if (cmd === "log_page") {
+            if (args.query === "timeout")
+              return { count: 1, lines: [[10002, "usb", "USB timeout", true]] };
+            if (args.index === 100)
+              return {
+                count: 10002,
+                lines: [
+                  [10001, "sleep", "sleep", false],
+                  [10002, "usb", "USB timeout", true],
+                ],
+              };
+            return { count: 10002, lines: [[1, "oc:", "OC: start", false]] };
+          }
+          switch (args.action?.kind) {
+            case "start":
+              return { path: "/fixture", prefs: null, backups: [] };
+            case "history":
+              return [];
+            case "log":
+              return {
+                id: String(++index),
+                report: {
+                  total: 10002,
+                  lines: [[1, "oc:", "OC: start", false]],
+                  sleep: [[10001, "sleep"]],
+                  repeats: { "usb | timeout": 1 },
+                  difference:
+                    index === 1
+                      ? null
+                      : [
+                          [10002, "USB ready"],
+                          [10002, "USB timeout"],
+                        ],
+                },
+              };
+            default:
+              return null;
+          }
+        },
+      },
+    });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.locator("nav button").nth(3).click();
+  await button("Open log").click();
+  await page.getByRole("spinbutton", { name: "Page" }).fill("101");
+  await button("Go").click();
+  await expect(page.locator(".timeline")).toContainText("USB timeout");
+  await page.getByPlaceholder("Filter lines").fill("timeout");
+  await button("Find").click();
+  await expect(page.locator(".timeline button")).toHaveCount(1);
+  await page.locator(".timeline button").click();
+  await expect(page.locator(".log-hint")).toContainText("successful boot");
+  await button("Compare another log").click();
+  await expect(page.getByText(/10002 · USB ready/)).toBeVisible();
+  await expect(page.getByRole("spinbutton", { name: "Page" })).toHaveValue("1");
+  await button("Clear logs").click();
+  await expect(button("Open log")).toBeVisible();
+});

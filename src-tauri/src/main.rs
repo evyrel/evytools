@@ -21,12 +21,14 @@ type Response = Result<Value, String>;
 struct Session {
     storage: Option<Storage>,
     tree: Option<Tree>,
+    log: Option<(String, Arc<Vec<u8>>)>,
     ports: Vec<evy_core::usb::Port>,
     recorder: Option<evy_core::monitor::Recorder>,
 }
 #[derive(Default)]
 struct State {
     session: Mutex<Session>,
+    search: Mutex<()>,
     stop: Arc<AtomicBool>,
     signal: Notify,
 }
@@ -117,6 +119,7 @@ enum Action {
         digest: String,
     },
     Log,
+    ClearLog,
     Database,
     Report,
     Reveal {
@@ -161,6 +164,31 @@ async fn averages(state: tauri::State<'_, State>) -> Response {
     tokio::task::spawn_blocking(move || encode(store.averages(evy_core::now()).map_err(error)?))
         .await
         .map_err(|_| "storage")?
+}
+#[tauri::command]
+async fn log_page(
+    state: tauri::State<'_, State>,
+    id: String,
+    query: String,
+    only: bool,
+    index: usize,
+) -> Response {
+    if query.len() > 512 || index > 200_000 {
+        return Err("size".into());
+    }
+    let _guard = state.search.try_lock().map_err(|_| "busy")?;
+    let bytes = state
+        .session
+        .try_lock()
+        .map_err(|_| "busy")?
+        .log
+        .as_ref()
+        .filter(|(key, _)| key == &id)
+        .map(|(_, data)| data.clone())
+        .ok_or("changed")?;
+    tokio::task::spawn_blocking(move || encode(trace::page(&bytes, &query, only, index)))
+        .await
+        .map_err(|_| "failed")?
 }
 fn encode<T: Serialize>(v: T) -> Response {
     serde_json::to_value(v).map_err(|_| "format".into())
@@ -295,6 +323,7 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
         .map(|_| Default::default());
     s.storage = Some(storage);
     s.ports.clear();
+    s.log = None;
     s.tree = None;
     Ok(
         json!({"fresh":fresh,"page":page,"prefs":prefs,"backups":backups,"path":base.join("evytools")}),
@@ -316,6 +345,10 @@ async fn run(
     state.stop.store(false, Ordering::Release);
     if matches!(action, Action::Start | Action::Storage) {
         return start(matches!(action, Action::Storage), &mut s, &window).await;
+    }
+    if matches!(action, Action::ClearLog) {
+        s.log = None;
+        return Ok(Value::Null);
     }
     let store = s.storage.clone().ok_or("storage")?;
     store.dir("data").map_err(|_| "storage")?;
@@ -525,15 +558,28 @@ async fn run(
         Action::Database => {
             store.backup_db().map_err(error)?;
         }
+
         Action::Log => {
-            let path = pick(false, &["txt", "log", "panic", "ips"]).await?;
-            return tokio::task::spawn_blocking(move || {
-                encode(trace::parse(
-                    &evy_core::read(&path, 32 * 1024 * 1024).map_err(error)?,
-                ))
+            let path =
+                if cfg!(feature = "visual-qa") && std::env::var_os("EVY_VISUAL_LOG").is_some() {
+                    store.dir("temporary").map_err(error)?.join("visual.log")
+                } else {
+                    pick(false, &["txt", "log", "panic", "ips"]).await?
+                };
+            let prior = s.log.as_ref().map(|(_, data)| data.clone());
+            let (data, result) = tokio::task::spawn_blocking(move || {
+                let bytes = evy_core::read(&path, 32 * 1024 * 1024).map_err(error)?;
+                let mut report = trace::parse(&bytes);
+                if let Some(old) = prior {
+                    report.difference = trace::difference(&old, &bytes);
+                }
+                Ok::<_, String>((bytes, encode(report)?))
             })
             .await
-            .map_err(|_| "failed".to_string())?;
+            .map_err(|_| "failed")??;
+            let id = unique();
+            s.log = Some((id.clone(), Arc::new(data)));
+            return Ok(json!({"id":id,"report":result}));
         }
         Action::Reveal { area } => {
             let dir = store
@@ -591,7 +637,7 @@ async fn run(
                 tokio::select! {v=system::updates()=>v,_=state.signal.notified()=>return Err("cancel".into())},
             );
         }
-        Action::Start | Action::Storage => unreachable!(),
+        Action::ClearLog | Action::Start | Action::Storage => unreachable!(),
     }
     Ok(Value::Null)
 }
@@ -612,7 +658,9 @@ fn main() {
                 })?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![run, sample, averages, cancel])
+        .invoke_handler(tauri::generate_handler![
+            run, sample, averages, log_page, cancel
+        ])
         .on_window_event(|w, event| {
             if matches!(event, tauri::WindowEvent::CloseRequested { .. })
                 && !w.is_fullscreen().unwrap_or(true)

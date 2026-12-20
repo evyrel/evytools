@@ -141,7 +141,7 @@ fn bounded_large_log_keeps_total_and_counts_late_errors() {
     data.extend_from_slice(b"ACPI timeout\n");
     let trace = evy_core::trace::parse(&data);
     assert_eq!(trace.total, 100_001);
-    assert_eq!(trace.lines.len(), 10_000);
+    assert_eq!(trace.lines.len(), 100);
     assert_eq!(
         trace.lines[0].2,
         "00:100 OC: Checking OC/Kexts/VirtualSMC.kext"

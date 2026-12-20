@@ -131,11 +131,24 @@ export const sample = z.object({
   uptime: num.nullable(),
   available: num.nullable(),
 });
-export const trace = z.object({
-  total: num,
-  repeats: z.record(str, num),
-  lines: z.array(z.tuple([num, str, str, bool])),
+const line = z.tuple([num, str, str, bool]);
+const side = z.tuple([num, str]);
+export const logPage = z.object({
+  count: num.int().nonnegative(),
+  lines: z.array(line).max(100),
 });
+export const trace = z
+  .object({
+    id: str,
+    report: z.object({
+      total: num.int().nonnegative(),
+      repeats: z.record(str, num),
+      lines: z.array(line).max(100),
+      sleep: z.array(side).max(50),
+      difference: z.tuple([side.nullable(), side.nullable()]).nullable(),
+    }),
+  })
+  .transform(({ id, report }) => ({ id, ...report }));
 export type Machine = z.infer<typeof machine>;
 export type Review = z.infer<typeof review>;
 export type Log = z.infer<typeof trace>;
@@ -234,14 +247,6 @@ export function diagnose(m?: Machine, r?: Review) {
         : null,
   };
 }
-export function firstDifference(a: Log, b: Log) {
-  const clean = (s: string) => s.replace(/^(\d+:\d+\s+)+/, "");
-  const n = Math.max(a.lines.length, b.lines.length);
-  for (let i = 0; i < n; i++)
-    if (clean(a.lines[i]?.[2] ?? "") !== clean(b.lines[i]?.[2] ?? "")) return i;
-  return -1;
-}
-
 export function memoryPair(used?: number, total?: number) {
   if (used == null || !Number.isFinite(total) || !total || used > total)
     return "-";

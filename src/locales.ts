@@ -296,8 +296,4 @@ export const copy = {
   firstDifference: ["First difference", "Первое отличие"],
   filterLines: ["Filter lines", "Фильтр строк"],
   matchesOnly: ["Matches only", "Совпадения"],
-  showingFirst10000Entries: [
-    "Showing first 10,000 entries",
-    "Показаны первые 10 000 записей",
-  ],
 } as const;

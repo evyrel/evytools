@@ -22,7 +22,7 @@
 
 ## english
 
-**0.2.0-alpha.4 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.2.0-alpha.5 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
 
 ### installation and requirements
 
@@ -51,7 +51,7 @@ open help to revisit the first-launch introduction. use the appearance settings 
 - **configuration.** search dictionaries and arrays, edit typed values and review each change. undo or redo edits before staging. the app checks the preview hash, backs up the original and saves a separate candidate.
 - **validation.** optional `ocvalidate` support covers official x64 releases of OpenCore 1.0.5 - 1.0.8. run `bash scripts/validator.sh all` in the development environment to install all four versions in the default store. the app uses only a matching validator.
 - **recovery.** name a backup and add a comment. verify it to browse files, compare two copies, export a private ZIP or restore into `staging`. the ZIP contains the entire EFI including SMBIOS data. keep it private. verification cannot guarantee a successful boot.
-- **boot.** open two logs, filter repeated errors and compare the first differing lines. select a line to review a keyword match. check surrounding events before attributing a failure to a particular driver.
+- **boot.** open a log up to 32 MiB. select a term in the offline reference or enter a search and press return. jump to a page of 100 results. open another log to compare full lines, ignoring empty lines and leading timing fields. sleep shows the last 50 matching events. **clear logs** releases the imported data without deleting the source.
 
 ### architecture and privacy
 
@@ -89,7 +89,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 0.2.0-alpha.4 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
+**предварительная версия 0.2.0-alpha.5 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
 
 ### установка и требования
 
@@ -118,7 +118,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 - **конфигурация.** используйте поиск по словарям и массивам. изменяйте значения с сохранением типа, отменяйте и повторяйте правки. перед сохранением отдельного кандидата приложение проверит хеш предпросмотра и создаст резервную копию оригинала.
 - **проверка.** для официальных релизов OpenCore 1.0.5 - 1.0.8 x64 доступна проверка через `ocvalidate`. команда `bash scripts/validator.sh all` в окружении разработки установит четыре версии в стандартное хранилище. приложение запускает только подходящую версию.
 - **восстановление.** задайте название и комментарий к копии. после проверки можно просмотреть файлы, сравнить две копии, экспортировать ZIP или восстановить EFI в `staging`. архив содержит полную EFI с данными SMBIOS. храните его в закрытом доступе. успешная проверка не гарантирует загрузку.
-- **загрузка.** откройте два журнала, отфильтруйте повторяющиеся ошибки и сравните первые различающиеся строки. выберите строку, чтобы прочитать пояснение. проверьте соседние события перед выводом о причине сбоя.
+- **загрузка.** откройте журнал до 32 МиБ. выберите сообщение в справочнике или введите запрос и нажмите return. на странице до 100 результатов. откройте второй журнал, чтобы сравнить все строки без учёта пустых строк и начальных меток времени. в разделе сна видны последние 50 совпадений. кнопка **очистить журналы** освобождает данные в памяти, сохраняя исходные файлы.
 
 ### архитектура и приватность
 

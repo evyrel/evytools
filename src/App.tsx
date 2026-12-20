@@ -28,7 +28,7 @@ import { motion, MotionConfig, useReducedMotion } from "motion/react";
 import * as I from "./icons";
 import * as M from "./model";
 import { articles, messages, names } from "./locales";
-import { Section, Row, Gauge, Monitor, Logs, type T } from "./widgets";
+import { Section, Row, Gauge, Monitor, Logs, Guide, type T } from "./widgets";
 const icons = [
   I.HouseSimple,
   I.HardDrive,
@@ -78,6 +78,7 @@ type Action =
         | "backups"
         | "report"
         | "log"
+        | "clearLog"
         | "updates"
         | "database"
         | "history";
@@ -283,6 +284,9 @@ export function App() {
           break;
         case "report":
           tell(t(...copy.savedToReports) + " | " + data);
+          break;
+        case "clearLog":
+          log([]);
           break;
         case "log": {
           const v = M.trace.parse(data);
@@ -936,6 +940,12 @@ export function App() {
                   ? t(...copy.compareAnotherLog)
                   : t(...copy.openLog)}
               </button>
+              <button
+                disabled={!!busy}
+                onClick={() => run({ kind: "clearLog" })}
+              >
+                {t("Clear logs", "Очистить журналы")}
+              </button>
             </div>
           )}
           {logs.length > 0 && hint(t(...copy.openAnOpencoreLogPanicReport))}
@@ -956,7 +966,8 @@ export function App() {
               </button>
             </div>
           )}
-          <Logs key={logs[0]?.lines[0]?.[2]} logs={logs} t={t} />
+          {!logs.length && <Guide t={t} />}
+          <Logs key={logs[0]?.id} logs={logs} t={t} />
         </>
       );
       break;
@@ -1308,14 +1319,11 @@ export function App() {
               )}
             </p>
             <button onClick={openLog}>{t(...copy.openLog)}</button>
-            {logs[0]?.lines
-              .filter(([, , line]) => /sleep|wake/i.test(line))
-              .slice(-50)
-              .map(([id, , line]) => (
-                <Row key={id} name={id}>
-                  <code>{line}</code>
-                </Row>
-              ))}
+            {logs[0]?.sleep.map(([id, line]) => (
+              <Row key={id} name={id}>
+                <code>{line}</code>
+              </Row>
+            ))}
           </Section>
         </>
       );
@@ -1431,7 +1439,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">0.2.0-alpha.4</Row>
+            <Row name="evytools">0.2.0-alpha.5</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />
