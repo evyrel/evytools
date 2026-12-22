@@ -1,3 +1,4 @@
+import { OpenCore } from "./OpenCore";
 import { Dashboard } from "./Dashboard";
 import { Field } from "./Field";
 import {
@@ -211,7 +212,7 @@ export function App() {
           change([]);
           updateDraft(undefined);
           revert([]);
-          select(0);
+          select(tab === 4 ? 4 : 0);
           go(1);
           break;
         case "usbScan":
@@ -631,6 +632,9 @@ export function App() {
       </select>
     </Row>
   );
+  const center = (
+    <OpenCore machine={m} review={r} go={go} t={t} edit={() => select(1)} />
+  );
   const volumes = (
     <Volumes
       t={t}
@@ -685,7 +689,7 @@ export function App() {
           scanning={busy === "scan"}
           openCore={() => {
             go(1);
-            select(1);
+            select(4);
           }}
         />
       );
@@ -693,6 +697,7 @@ export function App() {
     case 1:
       body = !r ? (
         <>
+          {tab === 4 && center}
           {volumes}
           {prompt}
         </>
@@ -718,6 +723,7 @@ export function App() {
               "config.plist",
               "SHA-256 · " + Object.keys(r.files).length,
               t(...copy.changes),
+              "OpenCore",
             ].map((s, i) => (
               <button
                 key={i}
@@ -803,7 +809,8 @@ export function App() {
               }
             />
           )}
-          {tab > 1 && (
+          {tab === 4 && center}
+          {(tab === 2 || tab === 3) && (
             <Section
               title={tab === 2 ? "SHA-256" : "+ | − | ~"}
               tools={searchBox}
@@ -885,6 +892,7 @@ export function App() {
             {!r.kexts.length && <p>{empty}</p>}
             <KextTable
               items={r.kexts.filter((k) => matches(k.name + k.id))}
+              os={m?.os}
               versions={versions}
               t={t}
             />

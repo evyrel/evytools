@@ -59,3 +59,7 @@ the optional visual-qa feature captures the app web view locally for review. the
 The active monitor owns a single sequential polling loop. Hiding the webview clears its timer and CPU baseline. Missing ticks, counter resets and zero elapsed ticks yield no load. The next valid interval starts a new series.
 
 Volume readings come from statfs on /System/Volumes/Data in a blocking task. The fraction unavailable to the current user includes shared APFS allocation. This is a volume view. A physical SSD type or device model cannot be inferred from the mount path. GPU load is the maximum available IOAccelerator counter.
+
+## OpenCore and extensions
+
+The OpenCore tab compares the current filtered NVRAM reading with an imported snapshot. The two version sources are kept separate. Counts describe indexed plist values. An incomplete index cannot establish absence. Schema checks still require the matching local validator. Kext version ordering accepts one to four numeric fields with an optional v prefix. Ambiguous tags remain unclassified. LSMinimumSystemVersion only establishes a lower bound and gives no assurance of driver or kernel compatibility.

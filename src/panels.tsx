@@ -1,3 +1,4 @@
+import { compareVersions } from "./OpenCore";
 import { useState, type ReactNode } from "react";
 import * as I from "./icons";
 import * as M from "./model";
@@ -272,9 +273,11 @@ export function Volumes({
 export function KextTable({
   items,
   versions,
+  os,
   t,
 }: {
   items: M.Review["kexts"];
+  os?: string;
   versions?: Record<string, string | null>;
   t: T;
 }) {
@@ -291,36 +294,58 @@ export function KextTable({
           </tr>
         </thead>
         <tbody>
-          {items.map((k) => (
-            <tr key={k.name}>
-              <td>
-                {k.name}
-                <small>{k.id}</small>
-              </td>
-              <td>
-                {k.version || "-"}
-                <small>
-                  {k.arch} {k.min}
-                </small>
-              </td>
-              <td>{k.deps.join(", ") || "-"}</td>
-              <td>
-                {k.enabled == null
-                  ? "-"
-                  : k.enabled
-                    ? t("Yes", "Да")
-                    : t("No", "Нет")}
-              </td>
-              <td>
-                {versions?.[
-                  k.name
-                    .split("/")
-                    .pop()!
-                    .replace(/\.kext$/, "")
-                ] || "-"}
-              </td>
-            </tr>
-          ))}
+          {items.map((k) => {
+            const latest =
+              versions?.[
+                k.name
+                  .split("/")
+                  .pop()!
+                  .replace(/\.kext$/, "")
+              ];
+            const order = compareVersions(k.version, latest ?? undefined);
+            const minimum = compareVersions(os, k.min);
+            return (
+              <tr key={k.name}>
+                <td>
+                  {k.name}
+                  <small>{k.id}</small>
+                </td>
+                <td>
+                  {k.version || "-"}
+                  <small>
+                    {k.arch} {k.min && "macOS ≥ " + k.min}
+                  </small>
+                  <small>
+                    {minimum === null
+                      ? t("Minimum unknown", "Минимум неизвестен")
+                      : minimum < 0
+                        ? t("Below minimum", "Ниже минимума")
+                        : t("Minimum met", "Минимум соблюдён")}
+                  </small>
+                </td>
+                <td>{k.deps.join(", ") || "-"}</td>
+                <td>
+                  {k.enabled == null
+                    ? "-"
+                    : k.enabled
+                      ? t("Yes", "Да")
+                      : t("No", "Нет")}
+                </td>
+                <td>
+                  {latest || "N/A"}
+                  <small>
+                    {order === null
+                      ? t("Not compared", "Нет сравнения")
+                      : order < 0
+                        ? t("Newer release", "Есть обновление")
+                        : order > 0
+                          ? t("Local version ahead", "Локальная версия новее")
+                          : t("Same version", "Версии совпадают")}
+                  </small>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
