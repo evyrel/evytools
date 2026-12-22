@@ -22,7 +22,7 @@
 
 ## english
 
-**0.2.0-alpha.5 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. it never mounts a partition or writes to firmware.
+**0.2.0-alpha.5 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
 
 ### installation and requirements
 
@@ -89,7 +89,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 0.2.0-alpha.5 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. оно не монтирует разделы и не меняет прошивку.
+**предварительная версия 0.2.0-alpha.5 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
 
 ### установка и требования
 

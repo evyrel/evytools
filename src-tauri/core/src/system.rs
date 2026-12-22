@@ -599,3 +599,107 @@ pub fn verified_mount(
     );
     Ok(path.to_owned())
 }
+
+fn check_partition(rows: &[Disk], id: &str, parent: &str, uuid: &str, mounted: bool) -> Result<()> {
+    ensure!(
+        uuid.len() == 36
+            && uuid
+                .bytes()
+                .enumerate()
+                .all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) {
+                    b == b'-'
+                } else {
+                    b.is_ascii_hexdigit()
+                }),
+        "changed"
+    );
+    let mut matching = rows
+        .iter()
+        .filter(|row| row.uuid.eq_ignore_ascii_case(uuid));
+    let row = matching.next().ok_or_else(|| anyhow::anyhow!("changed"))?;
+    ensure!(
+        matching.next().is_none()
+            && row.format == "EFI"
+            && row.id == id
+            && !parent.is_empty()
+            && row.parent == parent
+            && row.mounted == mounted
+            && rows
+                .iter()
+                .any(|d| d.id == parent && d.parent.is_empty() && d.physical == Some(true)),
+        "changed"
+    );
+    if mounted {
+        verified_mount(rows, id, parent, uuid)?;
+    }
+    Ok(())
+}
+
+pub async fn change_mount(id: &str, parent: &str, uuid: &str, mount: bool) -> Result<()> {
+    let rows = disks().await?;
+    check_partition(&rows, id, parent, uuid, !mount)?;
+    let info = Value::from_reader(Cursor::new(
+        stdout("/usr/sbin/diskutil", &["info", "-plist", uuid]).await?,
+    ))?;
+    ensure!(
+        string(&info, "DiskUUID") == uuid
+            && string(&info, "DeviceIdentifier") == id
+            && string(&info, "ParentWholeDisk") == parent
+            && string(&info, "Content") == "EFI"
+            && string(&info, "MountPoint").is_empty() == mount,
+        "changed"
+    );
+    if !mount {
+        ensure!(
+            info.as_dictionary()
+                .and_then(|d| d.get("WritableVolume"))
+                .and_then(Value::as_boolean)
+                == Some(false),
+            "changed"
+        );
+    }
+    let args: &[&str] = if mount {
+        &["mount", "readOnly", uuid]
+    } else {
+        &["unmount", uuid]
+    };
+    let (success, _) = command("/usr/sbin/diskutil", args, 30)
+        .await
+        .map_err(|_| anyhow::anyhow!("mount"))?;
+    ensure!(success, "mount");
+    Ok(())
+}
+
+#[test]
+fn only_unique_physical_efi_can_be_mounted() {
+    let uuid = "12345678-abcd-abcd-abcd-123456789012";
+    let mut disks = vec![
+        Disk {
+            id: "disk2".into(),
+            physical: Some(true),
+            ..Default::default()
+        },
+        Disk {
+            id: "disk2s1".into(),
+            parent: "disk2".into(),
+            format: "EFI".into(),
+            uuid: uuid.into(),
+            ..Default::default()
+        },
+    ];
+    let valid = |d: &[Disk]| check_partition(d, "disk2s1", "disk2", uuid, false).is_ok();
+    assert!(valid(&disks));
+    assert!(!valid(&[]));
+    assert!(!valid(&disks[1..]));
+    disks.push(Disk {
+        uuid: uuid.into(),
+        ..Default::default()
+    });
+    assert!(!valid(&disks));
+    disks.pop();
+    disks[1].mounted = true;
+    assert!(!valid(&disks));
+    disks[1].mounted = false;
+    disks[1].format = "Apple_APFS".into();
+    assert!(!valid(&disks));
+}

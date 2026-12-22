@@ -84,6 +84,7 @@ type Action =
         | "database"
         | "history";
     }
+  | { kind: "mount"; id: string; parent: string; uuid: string; mount: boolean }
   | { kind: "scan"; full: boolean }
   | { kind: "settings"; prefs: M.Prefs }
   | WorkAction
@@ -132,6 +133,7 @@ export function App() {
   const reduced = useReducedMotion();
   const [welcome, introduce] = useState(false);
   const [expanded, expand] = useState(false);
+  const [owned, setOwned] = useState<string[]>([]);
   const [safe, safety] = useState(false);
   const t: T = (en, ru) => (p.ru ? ru : en);
   const name = (i: number) => t(...(names[i] as readonly [string, string]));
@@ -184,6 +186,15 @@ export function App() {
           if (!v.fresh) await run({ kind: "scan", full: true });
           break;
         }
+        case "mount":
+          if (action.kind === "mount")
+            setOwned((old) =>
+              action.mount
+                ? [...old.filter((v) => v !== action.uuid), action.uuid]
+                : old.filter((v) => v !== action.uuid),
+            );
+          await run({ kind: "scan", full: true });
+          break;
         case "scan":
           system(M.machine.parse(data));
           break;
@@ -620,6 +631,34 @@ export function App() {
       </select>
     </Row>
   );
+  const volumes = (
+    <Volumes
+      t={t}
+      owned={owned}
+      mount={(disk) =>
+        run({
+          kind: "mount",
+          id: disk.id,
+          parent: disk.parent,
+          uuid: disk.uuid,
+          mount: !disk.mounted,
+        })
+      }
+      machine={m}
+      open={() => go(9)}
+      busy={!!busy}
+      advanced={advanced}
+      select={(d, finder) =>
+        run({
+          kind: "partition",
+          id: d.id,
+          parent: d.parent,
+          uuid: d.uuid,
+          finder,
+        })
+      }
+    />
+  );
   const sidebarItem = (i: number) => (
     <SidebarItem
       key={i}
@@ -654,22 +693,7 @@ export function App() {
     case 1:
       body = !r ? (
         <>
-          <Volumes
-            t={t}
-            machine={m}
-            open={() => go(9)}
-            busy={!!busy}
-            advanced={advanced}
-            select={(d, finder) =>
-              run({
-                kind: "partition",
-                id: d.id,
-                parent: d.parent,
-                uuid: d.uuid,
-                finder,
-              })
-            }
-          />
+          {volumes}
           {prompt}
         </>
       ) : (
@@ -686,6 +710,7 @@ export function App() {
               {t(...copy.backUpEfiDetail)}
             </button>
           </div>
+          {owned.length > 0 && volumes}
           {hint(t(...copy.filesAreHeldAsASnapshot))}
           <div className="tabs">
             {[

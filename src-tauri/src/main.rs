@@ -19,6 +19,7 @@ use tokio::sync::{Mutex, Notify};
 type Response = Result<Value, String>;
 #[derive(Default)]
 struct Session {
+    mounted: std::collections::BTreeSet<String>,
     storage: Option<Storage>,
     tree: Option<Tree>,
     log: Option<(String, Arc<Vec<u8>>)>,
@@ -96,6 +97,12 @@ enum Action {
     },
     ExportBackup {
         id: String,
+    },
+    Mount {
+        id: String,
+        parent: String,
+        uuid: String,
+        mount: bool,
     },
     Partition {
         id: String,
@@ -197,7 +204,7 @@ fn error(e: anyhow::Error) -> String {
     match e.to_string().as_str() {
         "offline" | "storage" | "space" | "size" | "path" | "cancel" | "integrity" | "version"
         | "changed" | "roundtrip" | "duplicate" | "dictionary" | "validator" | "type" | "efi"
-        | "edit" | "usb" | "archive" | "vault" | "unchanged" => e.to_string(),
+        | "edit" | "usb" | "archive" | "vault" | "unchanged" | "mount" => e.to_string(),
         _ => "failed".into(),
     }
 }
@@ -442,6 +449,25 @@ async fn run(
             }
             s.tree = Some(new);
             return encode(report);
+        }
+        Action::Mount {
+            id,
+            parent,
+            uuid,
+            mount,
+        } => {
+            if !mount && !s.mounted.contains(&uuid) {
+                return Err("changed".into());
+            }
+            system::change_mount(&id, &parent, &uuid, mount)
+                .await
+                .map_err(error)?;
+            if mount {
+                s.mounted.insert(uuid);
+            } else {
+                s.mounted.remove(&uuid);
+            }
+            return Ok(Value::Null);
         }
         Action::Partition {
             id,

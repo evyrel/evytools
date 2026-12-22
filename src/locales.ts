@@ -36,6 +36,10 @@ export const messages: Record<string, [string, string]> = {
     "Connect the storage volume or select a writable folder. A new evytools directory will be used there.",
     "Подключите диск или выберите доступную для записи папку. В ней будет использоваться каталог evytools.",
   ],
+  mount: [
+    "macOS could not complete the volume operation. Check access and refresh the disk map.",
+    "macOS не завершила операцию с томом. Проверьте права доступа и обновите карту дисков.",
+  ],
   changed: [
     "The source changed. Refresh and select it again.",
     "Источник изменился. Обновите список и выберите его заново.",

@@ -136,6 +136,8 @@ export function FileTree({
   );
 }
 export function Volumes({
+  owned,
+  mount,
   machine,
   t,
   open,
@@ -144,6 +146,8 @@ export function Volumes({
   advanced,
 }: {
   machine?: M.Machine;
+  owned: string[];
+  mount: (disk: NonNullable<M.Machine["disks"]>[number]) => void;
   t: T;
   open: () => void;
   select: (
@@ -153,6 +157,7 @@ export function Volumes({
   busy: boolean;
   advanced: boolean;
 }) {
+  const [pending, confirm] = useState("");
   const partitions = machine?.disks?.filter((d) => d.format === "EFI");
   return (
     <Section
@@ -173,6 +178,14 @@ export function Volumes({
       {partitions?.length ? (
         partitions.map((d) => {
           const parent = machine?.disks?.find((x) => x.id === d.parent);
+          const key = [d.id, d.parent, d.uuid, d.mounted].join("/");
+          const allowed =
+            parent?.physical === true &&
+            d.uuid.length === 36 &&
+            (!d.mounted || owned.includes(d.uuid));
+          const action = d.mounted
+            ? t("Unmount", "Отключить")
+            : t("Mount read-only", "Только чтение");
           const available = d.mounted && !!d.uuid && !!d.mount;
           return (
             <Row
@@ -212,6 +225,30 @@ export function Volumes({
                     : t("Unmounted", "Не подключён")}
                 </small>
               </div>
+              {allowed &&
+                (pending === key ? (
+                  <div className="mount-confirm">
+                    <small>
+                      {action} · {d.id} · {M.size(d.bytes)}
+                    </small>
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        confirm("");
+                        mount(d);
+                      }}
+                    >
+                      {t("Confirm", "Подтвердить")}
+                    </button>
+                    <button onClick={() => confirm("")}>
+                      {t(...copy.cancel)}
+                    </button>
+                  </div>
+                ) : (
+                  <button disabled={busy} onClick={() => confirm(key)}>
+                    {action}
+                  </button>
+                ))}
               {available && (
                 <>
                   <button disabled={busy} onClick={() => select(d, true)}>
