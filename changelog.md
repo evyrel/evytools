@@ -1,5 +1,12 @@
 # changelog
 
+## 2.0.0-alpha.1 · 2026-12-22 · preview
+
+- rebuild the overview, add live volume telemetry and separate coverage from health
+- inspect OpenCore sections, compare kext versions and confirm read-only EFI mounts
+
+Обновлены обзор, сбор показателей, диагностика, проверка OpenCore и сравнение версий kext. Подключение EFI только для чтения требует подтверждения.
+
 ## 0.2.0-alpha.5 · 2026-12-20 · preview
 
 - search and compare complete boot logs up to 32 MiB each, including long lines and events after entry 10000

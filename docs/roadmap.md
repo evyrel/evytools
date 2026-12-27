@@ -1,5 +1,11 @@
 # roadmap
 
+## 2.0.0-alpha.1
+
+- monochrome system overview, vertical coverage indicator and four live dials
+- read-only EFI mount requests, OpenCore structure review, kext version comparisons and separate diagnostic observations
+- still open: verified temperature sources, physical media selection, signed update staging and broader hardware validation
+
 ## 0.2.0-alpha.5
 
 - search and compare full logs, inspect the last 50 sleep events and search from the offline catalog

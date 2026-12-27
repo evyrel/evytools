@@ -22,7 +22,7 @@
 
 ## english
 
-**0.2.0-alpha.5 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
+**2.0.0-alpha.1 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
 
 ### installation and requirements
 
@@ -34,7 +34,9 @@ the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.3. earlier
 
 ### interface
 
-the ring shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the side panel shows boot information, CPU load, estimated RAM use in GiB and recent events. CPU load appears after two samples. a dash means a reading is unavailable.
+the vertical health scale shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the four dials show CPU and GPU load, estimated RAM usage and data volume allocation. CPU requires two samples. N/A indicates an unavailable value. see [measurements and limits](docs/diagnostics.md).
+
+choose **OpenCore** on the overview to review the running version, open an EFI and inspect indexed sections. use **More** for disks, backups, USB and updates. the [interface study](docs/design.md) describes the layout.
 
 enable 7-day recording in settings to save up to one reading per minute while the overview or hardware page is visible. open hardware and select **7-day history** for daily averages. GPU load is the highest reported device percentage. missing readings are excluded. recording is off by default.
 
@@ -89,7 +91,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 0.2.0-alpha.5 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
+**предварительная версия 2.0.0-alpha.1 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
 
 ### установка и требования
 
@@ -101,7 +103,9 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ### интерфейс
 
-кольцо показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на кольцо, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. справа показаны загрузчик, загрузка CPU, оценка занятой RAM в GiB и последние события. для расчёта загрузки CPU нужны два замера. дефис означает отсутствие данных.
+вертикальная шкала показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на шкалу, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. четыре шкалы показывают загрузку CPU и GPU, оценку занятой RAM и долю занятого места на томе Data. для CPU нужны два замера. N/A означает отсутствие данных. подробнее в [описании измерений](docs/diagnostics.md).
+
+выберите **OpenCore** в обзоре, чтобы увидеть текущую версию, открыть EFI и проверить разделы конфигурации. диски, копии, USB и обновления находятся в меню **Ещё**.
 
 в настройках можно включить запись CPU, GPU и RAM за 7 дней. пока открыт обзор или раздел оборудования, сохраняется до одного замера в минуту. в разделе оборудования нажмите **история за 7 дней**, чтобы увидеть средние за каждые сутки. для GPU берётся максимальная загрузка среди доступных устройств. пропуски не учитываются. по умолчанию запись выключена.
 

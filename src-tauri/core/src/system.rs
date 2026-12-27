@@ -138,6 +138,8 @@ pub async fn disks() -> Result<Vec<Disk>> {
 pub struct Machine {
     full: bool,
     cpu: String,
+    frequency: Option<u64>,
+    solid_state: Option<bool>,
     cores: String,
     threads: String,
     ram: String,
@@ -289,12 +291,39 @@ async fn power() -> BTreeMap<String, u64> {
     values.extend(power_fields(&assertions));
     values
 }
+fn field<'a>(raw: &'a str, name: &str) -> &'a str {
+    raw.lines()
+        .filter_map(|line| line.split_once(':'))
+        .find(|(key, _)| *key == name)
+        .map(|(_, value)| value.trim())
+        .unwrap_or_default()
+}
+
+async fn system_media() -> Option<bool> {
+    let bytes = stdout(
+        "/usr/sbin/diskutil",
+        &["info", "-plist", "/System/Volumes/Data"],
+    )
+    .await
+    .ok()?;
+    let info = Value::from_reader(Cursor::new(bytes)).ok()?;
+    info.as_dictionary()?.get("SolidState")?.as_boolean()
+}
+
 pub async fn scan(full: bool) -> Machine {
-    let (cpu, cores, threads, ram, os, arch, disks, nvram, gpu, power, other) = tokio::join!(
-        text("/usr/sbin/sysctl", &["-n", "machdep.cpu.brand_string"]),
-        text("/usr/sbin/sysctl", &["-n", "hw.physicalcpu"]),
-        text("/usr/sbin/sysctl", &["-n", "hw.logicalcpu"]),
-        text("/usr/sbin/sysctl", &["-n", "hw.memsize"]),
+    let (hardware, solid_state, os, arch, disks, nvram, gpu, power, other) = tokio::join!(
+        text(
+            "/usr/sbin/sysctl",
+            &[
+                "-i",
+                "machdep.cpu.brand_string",
+                "hw.physicalcpu",
+                "hw.logicalcpu",
+                "hw.memsize",
+                "hw.cpufrequency"
+            ]
+        ),
+        system_media(),
         text("/usr/bin/sw_vers", &["-productVersion"]),
         text("/usr/bin/uname", &["-m"]),
         disks(),
@@ -326,10 +355,15 @@ pub async fn scan(full: bool) -> Machine {
     }
     Machine {
         full,
-        cpu,
-        cores,
-        threads,
-        ram,
+        cpu: field(&hardware, "machdep.cpu.brand_string").into(),
+        cores: field(&hardware, "hw.physicalcpu").into(),
+        threads: field(&hardware, "hw.logicalcpu").into(),
+        ram: field(&hardware, "hw.memsize").into(),
+        frequency: field(&hardware, "hw.cpufrequency")
+            .parse()
+            .ok()
+            .filter(|n| *n > 0),
+        solid_state,
         os,
         arch,
         disks: disks.ok(),
@@ -393,6 +427,11 @@ fn swap_bytes(raw: &str) -> Option<u64> {
 }
 #[test]
 fn system_metrics() {
+    assert_eq!(
+        field("hw.memsize: 1\nkern.boottime: 2:30", "kern.boottime"),
+        "2:30"
+    );
+    assert_eq!(field("hw.memsize: 1", "hw.cpufrequency"), "");
     let vm = "page size of 4096 bytes
 Pages free: 1.
 Pages wired down: 3.
@@ -463,17 +502,23 @@ fn volume_space() -> Option<(u64, u64)> {
 }
 
 pub async fn sample() -> Sample {
-    let (gpu, vm, swap, boot, space, pressure) = tokio::join!(
+    let (gpu, vm, stats, space) = tokio::join!(
         gpu_load(),
         text("/usr/bin/vm_stat", &[]),
-        text("/usr/sbin/sysctl", &["-n", "vm.swapusage"]),
-        text("/usr/sbin/sysctl", &["-n", "kern.boottime"]),
-        tokio::task::spawn_blocking(volume_space),
         text(
             "/usr/sbin/sysctl",
-            &["-n", "kern.memorystatus_vm_pressure_level"]
-        )
+            &[
+                "-i",
+                "vm.swapusage",
+                "kern.boottime",
+                "kern.memorystatus_vm_pressure_level"
+            ]
+        ),
+        tokio::task::spawn_blocking(volume_space)
     );
+    let boot = field(&stats, "kern.boottime");
+    let pressure = field(&stats, "kern.memorystatus_vm_pressure_level");
+    let swap = field(&stats, "vm.swapusage");
     let mut buf = [0u32; 4];
     let mut count = 4;
     static HOST: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
@@ -498,7 +543,7 @@ pub async fn sample() -> Sample {
         },
         memory: memory_fields(&vm),
         pressure: pressure.parse().ok(),
-        swap: swap_bytes(&swap),
+        swap: swap_bytes(swap),
         uptime: boot
             .split("sec = ")
             .nth(1)

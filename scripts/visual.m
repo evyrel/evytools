@@ -6,6 +6,9 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
     if (NSProcessInfo.processInfo.environment[@"EVY_VISUAL_LOG"]) {
         pages = [pages arrayByAddingObject:@"timeline"];
     }
+    if (NSProcessInfo.processInfo.environment[@"EVY_VISUAL_SAMPLE"]) {
+        pages = [pages arrayByAddingObject:@"opencore"];
+    }
     if (i == pages.count || retry > 240) {
         NSLog(@"visual audit stopped at %lu", (unsigned long)i);
         return;
@@ -13,7 +16,9 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
     NSString *script = waiting
         ? @"(() => {const c=document.querySelector('.content'); return !!c && getComputedStyle(c).opacity==='1' && !document.querySelector('[role=status]') && document.fonts.status==='loaded'})()"
         : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)(i == 19 ? 3 : i)];
-    if (waiting && i == 19) {
+    if ([pages[i] isEqualToString:@"opencore"]) {
+        script = waiting ? @"(() => {const tab=document.querySelectorAll('.page-1 .tabs button')[4]; if(!tab)return false;if(!tab.classList.contains('active')){tab.click();return false}return true})()" : @"(() => {document.querySelectorAll('nav button')[2].click();return true})()";
+    } else if (waiting && i == 19) {
         script = @"(() => { if(document.querySelector('[role=status]'))return false; const open=document.querySelector('.page-2 .empty button.primary'); if(open){open.click();return false} return !!document.querySelector('.page-2 .timeline') })()";
     }
     if (waiting && i == 2 && NSProcessInfo.processInfo.environment[@"EVY_VISUAL_SAMPLE"]) {
@@ -30,7 +35,7 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
         "const style=document.createElement('style');style.id='capture-style';style.textContent=`"
         "html{background:#080808!important}"
         ":is(.meter-model,.specs b,.specs small:last-child,.quick .row>div,.rail .row>div,.event small,.event time,.footer span,"
-        ".page-1 .row>span,.page-1 .row>div,.page-4 .row>div,.page-4 section:first-of-type .row:first-child>span,"
+        ".page-1:has(.tabs button:nth-child(5).active) .row>div,.page-1 .row>span,.page-1 .row>div,.page-4 .row>div,.page-4 section:first-of-type .row:first-child>span,"
         ".page-4 summary,.page-6 summary,.page-7 summary,.page-8 summary,.page-16 summary,.port-list .panel span,"
         ".feature-row div,.page-6 .row>div,.page-7 .row>div,.page-8 .row>div,.page-16 .row>div,"
         ".page-9 .heading>*,.page-9 .row>*,.page-9 .bar,.page-11 .row>*,.page-12 .row>span,"

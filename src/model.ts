@@ -28,6 +28,8 @@ export const start = z.object({
 const dictionary = z.record(str, str);
 export const machine = z.object({
   cpu: str,
+  frequency: num.positive().nullish(),
+  solid_state: bool.nullish(),
   cores: str,
   threads: str,
   ram: str,

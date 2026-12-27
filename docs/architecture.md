@@ -50,9 +50,9 @@ the signed privileged helper, automated installation, verified boot recovery, fi
 
 ## desktop interface
 
-the native window uses the sidebar visual effect, a transparent title bar and the macOS window controls. the React layer draws a darker base, a separate sidebar and translucent silver surfaces. standard size is 1240 x 800. the minimum is 900 x 620. the overview stacks its secondary panels below the primary content on narrow screens.
+the native window uses the sidebar visual effect, a transparent title bar and the macOS window controls. the React layer draws a darker base, a separate sidebar and monochrome surfaces. standard size is 1240 x 800. the minimum is 900 x 620. the overview preserves the two-column arrangement down to the minimum width.
 
-the system font stack lets macOS choose the optical size. page headings use 32 px at weight 700 and the health score uses 52 px with tabular figures. local Phosphor SVG modules are imported through src/icons.ts. no font files or icon downloads are required at runtime. reduced motion disables page transforms and transitions. transparency can be disabled in settings.
+the system font stack lets macOS choose the optical size. page headings scale from 15 to 20 px. tabular dial numbers scale with the available panel width. local Phosphor SVG modules are imported through src/icons.ts. no font files or icon downloads are required at runtime. section changes are immediate. reduced motion disables gauge interpolation and background drift. transparency can be disabled in settings.
 
 the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep raw captures outside the repository. only reviewed webp images with hardware and personal details hidden may be published.
 

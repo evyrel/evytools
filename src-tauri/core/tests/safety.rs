@@ -109,6 +109,18 @@ async fn native_sources() -> Result<()> {
     let data = serde_json::to_value(scan)?;
     let sample = serde_json::to_value(evy_core::system::sample().await)?;
     assert_eq!(data["arch"], "x86_64");
+    assert!(
+        data["ram"]
+            .as_str()
+            .and_then(|s| s.parse::<u64>().ok())
+            .is_some_and(|n| n > 0)
+    );
+    assert!(
+        sample["capacity"]
+            .as_u64()
+            .is_some_and(|n| n > 0 && sample["available"].as_u64().is_some_and(|a| a <= n))
+    );
+    assert!(sample["uptime"].is_u64());
     assert_eq!(data["full"], true);
     assert!(data["disks"].as_array().is_some_and(|list| {
         list.iter()

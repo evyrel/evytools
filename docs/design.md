@@ -19,3 +19,9 @@ A deterministic canvas samples a radial falloff and noise when its size changes.
 ## native comparison
 
 The first 1240 x 800 WKWebView capture used the Intel release profile. Scale the source to 1240 x 882 and crop 52 px from the top, then average luminance at equal weights. The instrument block starts at (231,122), against (231,121) after registration. The first card starts at x366 and the next at x792. Actions start at y575 vs y574. The lower dial baseline was near y495 vs y489. Its bottom inset now uses 20% of the taller row. The capture-only hardware masks use absolute positioning so they leave the headings visible. Raw reference and overlays stay outside Git.
+
+## comparison and motion
+
+The previous [overview](assets/previous-overview.webp) and the [current overview](assets/screenshots/overview.webp) are masked native captures. The following GPU transition is a Chromium recording with explicitly synthetic values. It illustrates interpolation only. It is excluded from hardware measurements.
+
+![synthetic GPU loading demonstration](assets/gauge-demo.gif)

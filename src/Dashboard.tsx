@@ -39,6 +39,7 @@ export function Dashboard({
   const usage = t("Utilization", "Загрузка");
   const taken = t("Space used", "Занято");
   const unavailable = t("No reading", "Нет данных");
+  const format = (bytes: number) => size(bytes).replace(".", t(".", ","));
   const devices: [
     typeof I.Cpu,
     string,
@@ -73,7 +74,7 @@ export function Dashboard({
     [
       I.Memory,
       "RAM",
-      ram ? size(ram) : "N/A",
+      ram ? format(ram) : "N/A",
       ratio(data?.memory.used, ram),
       t("Used (est.)", "Занято ≈"),
       unavailable,
@@ -81,8 +82,8 @@ export function Dashboard({
     ],
     [
       I.Database,
-      t("Storage", "Диск"),
-      "Data" + (capacity ? " · " + size(capacity) : ""),
+      machine?.solid_state === true ? "SSD" : t("Storage", "Диск"),
+      "Data" + (capacity ? " · " + format(capacity) : ""),
       ratio(
         capacity && data?.available != null
           ? capacity - data.available

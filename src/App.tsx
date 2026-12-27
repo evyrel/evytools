@@ -1,3 +1,4 @@
+import { Evidence } from "./Evidence";
 import { OpenCore } from "./OpenCore";
 import { Dashboard } from "./Dashboard";
 import { Field } from "./Field";
@@ -916,6 +917,18 @@ export function App() {
             <>
               {cards}
               <Section title={t("System checks", "Проверки системы")}>
+                <Row
+                  name={t(
+                    "Reported CPU frequency",
+                    "Частота CPU по данным системы",
+                  )}
+                >
+                  {m?.frequency
+                    ? new Intl.NumberFormat(p.ru ? "ru" : "en", {
+                        maximumFractionDigits: 2,
+                      }).format(m.frequency / 1e9) + t(" GHz", " ГГц")
+                    : "N/A · hw.cpufrequency"}
+                </Row>
                 <Row name={m?.arch || unknown}>{status(d.tests[0][1])}</Row>
                 <Row name="macOS">{status(d.tests[1][1])}</Row>
               </Section>
@@ -1041,6 +1054,9 @@ export function App() {
       body = (
         <>
           <div className="buttons">
+            <button onClick={() => run({ kind: "report" })}>
+              {t("Export report", "Экспорт отчёта")}
+            </button>
             <button onClick={() => scan(false)}>{t(...copy.quickScan)}</button>
             <button onClick={() => run({ kind: "history" })}>
               {t(...copy.history)}
@@ -1060,6 +1076,7 @@ export function App() {
             <p>{t(...copy.scoreRule)}</p>
             <Checks tests={d.tests} t={t} status={status} go={go} />
           </Section>
+          <Evidence machine={m} review={r} logs={logs} t={t} go={go} />
           {!r && (
             <Section title="EFI">
               <p>{t(...copy.theSourceStaysReadOnlyChoose)}</p>
@@ -1348,7 +1365,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">0.2.0-alpha.5</Row>
+            <Row name="evytools">2.0.0-alpha.1</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />

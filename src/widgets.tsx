@@ -111,27 +111,17 @@ function Readings({ t }: { t: T }) {
 export function Monitor({
   t,
   interval,
-  compact = false,
   ram,
 }: {
   t: T;
   interval: number;
-  compact?: boolean;
   ram?: number;
 }) {
   const { data, history } = useTelemetry(interval);
   return (
     <Section
       title={t(...copy.liveMonitor)}
-      tools={
-        compact ? (
-          <small>
-            {interval} {t("s", "с")}
-          </small>
-        ) : (
-          <small>Mach · vm_stat · sysctl</small>
-        )
-      }
+      tools={<small>Mach · vm_stat · sysctl</small>}
     >
       <div className="flow monitor">
         <div>
@@ -154,54 +144,54 @@ export function Monitor({
         </svg>
       </div>
       <Row name={<b>RAM ≈</b>}>{memoryPair(data?.memory.used, ram)}</Row>
-      {!compact && (
-        <>
-          <p>
-            {t(
-              "Estimate from anonymous, wired and compressed pages. Free pages alone do not indicate memory pressure.",
-              "Оценка по анонимным, закреплённым и сжатым страницам. Число свободных страниц само по себе не отражает нагрузку на память.",
-            )}
-          </p>
-          {Object.entries({
-            active: t("Active", "Активная"),
-            inactive: t("Inactive", "Неактивная"),
-            wired: t("Wired", "Закреплённая"),
-            compressed: t("Compressed", "Сжатая"),
-            free: t(...copy.freePagesRam),
-          }).map(([key, label]) => (
-            <Row key={key} name={label}>
-              {size(data?.memory[key])}
-            </Row>
-          ))}
-          <Row name="Swap">{size(data?.swap)}</Row>
-          <Row name={t("Memory pressure", "Нагрузка на память")}>
-            {data?.pressure === 1
-              ? t("Normal", "Нормальная")
-              : data?.pressure === 2
-                ? t("Warning", "Повышенная")
-                : data?.pressure === 4
-                  ? t("Critical", "Критическая")
-                  : "-"}
-          </Row>
-          <Row name={t("GPU load", "Загрузка GPU")}>
-            {data?.gpu == null
-              ? t("Unavailable", "Недоступно")
-              : data.gpu + "%"}
-          </Row>
-          {data?.write_failed && (
-            <p role="alert">
-              {t("Cannot save readings", "Не удалось сохранить показатели")}
-            </p>
+      <>
+        <p>
+          {t(
+            "Estimate from anonymous, wired and compressed pages. Free pages alone do not indicate memory pressure.",
+            "Оценка по анонимным, закреплённым и сжатым страницам. Число свободных страниц само по себе не отражает нагрузку на память.",
           )}
-          <Readings t={t} />
-          <Row name={t("CPU temperature", "Температура CPU")}>
-            {t("Unavailable", "Недоступно")}
+        </p>
+        {Object.entries({
+          active: t("Active", "Активная"),
+          inactive: t("Inactive", "Неактивная"),
+          wired: t("Wired", "Закреплённая"),
+          compressed: t("Compressed", "Сжатая"),
+          free: t(...copy.freePagesRam),
+        }).map(([key, label]) => (
+          <Row key={key} name={label}>
+            {size(data?.memory[key])}
           </Row>
-        </>
-      )}
-      {!compact && (
-        <Row name={t(...copy.freeSystemVolume)}>{size(data?.available)}</Row>
-      )}
+        ))}
+        <Row name="Swap">{size(data?.swap)}</Row>
+        <Row name={t("Memory pressure", "Нагрузка на память")}>
+          {data?.pressure === 1
+            ? t("Normal", "Нормальная")
+            : data?.pressure === 2
+              ? t("Warning", "Повышенная")
+              : data?.pressure === 4
+                ? t("Critical", "Критическая")
+                : "-"}
+        </Row>
+        <Row name={t("GPU load", "Загрузка GPU")}>
+          {data?.gpu == null ? t("Unavailable", "Недоступно") : data.gpu + "%"}
+        </Row>
+        {data?.write_failed && (
+          <p role="alert">
+            {t("Cannot save readings", "Не удалось сохранить показатели")}
+          </p>
+        )}
+        <Readings t={t} />
+        <Row name={t("CPU and GPU temperatures", "Температуры CPU и GPU")}>
+          {t(
+            "N/A · no verified temperature source",
+            "N/A · нет проверенного источника температуры",
+          )}
+        </Row>
+      </>
+      <Row name={t("System volume capacity", "Ёмкость системного тома")}>
+        {size(data?.capacity)}
+      </Row>
+      <Row name={t(...copy.freeSystemVolume)}>{size(data?.available)}</Row>
       <Row name={t(...copy.uptime)}>
         {data?.uptime != null
           ? Math.floor(data.uptime / 3600) +
