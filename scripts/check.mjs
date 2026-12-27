@@ -58,6 +58,7 @@ for (const path of ["package-lock.json", "src-tauri/tauri.conf.json"])
 for (const path of files) {
   if (!path.startsWith("docs/assets/screenshots/")) continue;
   const image = readFileSync(path);
+  if (image.length < 25) throw Error("truncated screenshot " + path);
   const size = image.readUInt32LE(21);
   if (
     !path.endsWith(".webp") ||

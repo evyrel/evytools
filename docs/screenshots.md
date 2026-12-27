@@ -1,59 +1,129 @@
 # interface | интерфейс
 
-evytools 0.2.0-alpha.4 (EFI, USB, ACPI) · 0.2.0-alpha.3 (overview, diagnostics, hardware, settings) · 0.2.0-alpha.2 (other views) · macOS · 1240 x 800
+evytools 2.0.0-alpha.1 · macOS · 1240 x 800
 
-native app captures with hardware details, identifiers and local paths hidden before capture. the EFI and ACPI captures use the official OpenCore 1.0.8 Sample.plist without boot files. the findings refer to this incomplete sample.
+native app captures with hardware details, identifiers and local paths hidden before capture. the EFI, OpenCore, kext and ACPI captures use the official OpenCore 1.0.8 Sample.plist without boot files. the findings refer to this incomplete sample.
 
-снимки окна приложения. сведения о комплектующих, идентификаторы и локальные пути скрыты до съёмки. для снимков EFI и ACPI открыт официальный Sample.plist из OpenCore 1.0.8 без загрузочных файлов. замечания относятся к этому неполному примеру.
+снимки окна приложения. сведения о комплектующих, идентификаторы и локальные пути скрыты до съёмки. для снимков EFI, OpenCore, kext и ACPI открыт официальный Sample.plist из OpenCore 1.0.8 без загрузочных файлов. замечания относятся к этому неполному примеру.
 
 [evytools](../readme.md)
 
-| overview · обзор | diagnostics · диагностика |
-| --- | --- |
-| ![overview · обзор](assets/screenshots/overview.webp) | ![diagnostics · диагностика](assets/screenshots/diagnostics.webp) |
+## overview · обзор
 
-| efi | boot · загрузка |
+| English | Русский |
 | --- | --- |
-| ![efi](assets/screenshots/efi.webp) | ![boot · загрузка](assets/screenshots/boot.webp) |
+| ![overview](assets/screenshots/overview.webp) | ![обзор](assets/screenshots/overview-ru.webp) |
 
-| kext | acpi |
+## diagnostics · диагностика
+
+| English | Русский |
 | --- | --- |
-| ![kext](assets/screenshots/kext.webp) | ![acpi](assets/screenshots/acpi.webp) |
+| ![diagnostics](assets/screenshots/diagnostics.webp) | ![диагностика](assets/screenshots/diagnostics-ru.webp) |
 
-| nvram | hardware · оборудование |
+## efi · EFI
+
+| English | Русский |
 | --- | --- |
-| ![nvram](assets/screenshots/nvram.webp) | ![hardware · оборудование](assets/screenshots/hardware.webp) |
+| ![efi](assets/screenshots/efi.webp) | ![EFI](assets/screenshots/efi-ru.webp) |
 
-| graphics · графика | audio · звук |
+## opencore · OpenCore
+
+| English | Русский |
 | --- | --- |
-| ![graphics · графика](assets/screenshots/graphics.webp) | ![audio · звук](assets/screenshots/audio.webp) |
+| ![opencore](assets/screenshots/opencore.webp) | ![OpenCore](assets/screenshots/opencore-ru.webp) |
 
-| network · сеть | usb |
+## boot · загрузка
+
+| English | Русский |
 | --- | --- |
-| ![network · сеть](assets/screenshots/network.webp) | ![usb](assets/screenshots/usb.webp) |
+| ![boot](assets/screenshots/boot.webp) | ![загрузка](assets/screenshots/boot-ru.webp) |
 
-| disks · диски | sleep · сон |
+## kext · kext
+
+| English | Русский |
 | --- | --- |
-| ![disks · диски](assets/screenshots/disks.webp) | ![sleep · сон](assets/screenshots/sleep.webp) |
+| ![kext](assets/screenshots/kext.webp) | ![kext](assets/screenshots/kext-ru.webp) |
 
-| backups · резервные копии | updates · обновления |
+## acpi · ACPI
+
+| English | Русский |
 | --- | --- |
-| ![backups · резервные копии](assets/screenshots/backups.webp) | ![updates · обновления](assets/screenshots/updates.webp) |
+| ![acpi](assets/screenshots/acpi.webp) | ![ACPI](assets/screenshots/acpi-ru.webp) |
 
-| tools · инструменты | knowledge · справка |
+## nvram · NVRAM
+
+| English | Русский |
 | --- | --- |
-| ![tools · инструменты](assets/screenshots/tools.webp) | ![knowledge · справка](assets/screenshots/knowledge.webp) |
+| ![nvram](assets/screenshots/nvram.webp) | ![NVRAM](assets/screenshots/nvram-ru.webp) |
 
-| settings · настройки |  |
+## hardware · оборудование
+
+| English | Русский |
 | --- | --- |
-| ![settings · настройки](assets/screenshots/settings.webp) |  |
+| ![hardware](assets/screenshots/hardware.webp) | ![оборудование](assets/screenshots/hardware-ru.webp) |
 
-| мониторинг | запись показателей |
+## graphics · графика
+
+| English | Русский |
 | --- | --- |
-| ![мониторинг](assets/screenshots/hardware-ru.webp) | ![настройки](assets/screenshots/settings-ru.webp) |
+| ![graphics](assets/screenshots/graphics.webp) | ![графика](assets/screenshots/graphics-ru.webp) |
 
-| конструктор EFI | таблицы ACPI |
+## audio · звук
+
+| English | Русский |
 | --- | --- |
-| ![сборка EFI](assets/screenshots/efi-ru.webp) | ![таблицы ACPI](assets/screenshots/acpi-ru.webp) |
+| ![audio](assets/screenshots/audio.webp) | ![звук](assets/screenshots/audio-ru.webp) |
 
-![карта USB](assets/screenshots/usb-ru.webp)
+## network · сеть
+
+| English | Русский |
+| --- | --- |
+| ![network](assets/screenshots/network.webp) | ![сеть](assets/screenshots/network-ru.webp) |
+
+## usb · USB
+
+| English | Русский |
+| --- | --- |
+| ![usb](assets/screenshots/usb.webp) | ![USB](assets/screenshots/usb-ru.webp) |
+
+## disks · диски
+
+| English | Русский |
+| --- | --- |
+| ![disks](assets/screenshots/disks.webp) | ![диски](assets/screenshots/disks-ru.webp) |
+
+## sleep · сон
+
+| English | Русский |
+| --- | --- |
+| ![sleep](assets/screenshots/sleep.webp) | ![сон](assets/screenshots/sleep-ru.webp) |
+
+## backups · копии
+
+| English | Русский |
+| --- | --- |
+| ![backups](assets/screenshots/backups.webp) | ![копии](assets/screenshots/backups-ru.webp) |
+
+## updates · обновления
+
+| English | Русский |
+| --- | --- |
+| ![updates](assets/screenshots/updates.webp) | ![обновления](assets/screenshots/updates-ru.webp) |
+
+## tools · инструменты
+
+| English | Русский |
+| --- | --- |
+| ![tools](assets/screenshots/tools.webp) | ![инструменты](assets/screenshots/tools-ru.webp) |
+
+## knowledge · справка
+
+| English | Русский |
+| --- | --- |
+| ![knowledge](assets/screenshots/knowledge.webp) | ![справка](assets/screenshots/knowledge-ru.webp) |
+
+## settings · настройки
+
+| English | Русский |
+| --- | --- |
+| ![settings](assets/screenshots/settings.webp) | ![настройки](assets/screenshots/settings-ru.webp) |

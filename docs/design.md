@@ -25,3 +25,9 @@ The first 1240 x 800 WKWebView capture used the Intel release profile. Scale the
 The previous [overview](assets/previous-overview.webp) and the [current overview](assets/screenshots/overview.webp) are masked native captures. The following GPU transition is a Chromium recording with explicitly synthetic values. It illustrates interpolation only. It is excluded from hardware measurements.
 
 ![synthetic GPU loading demonstration](assets/gauge-demo.gif)
+
+## verification on Intel
+
+On 2026-12-27 both native overview captures reported a viewport and scroll area of 1040 x 727 inside a 1240 x 800 window. The second overlay placed the lower baseline at approximately y489. The hardware masks cleared the titles. The four dials showed live utilization, with separate coverage text for incomplete diagnostics. The reference camera image remains external.
+
+With the visual-qa feature, EVY_REDACT and EVY_VISUAL_SAMPLE enabled, capture each language to an en or ru subfolder with separate log files ending in -en and -ru. Run `node scripts/check-captures.mjs <capture-folder> <log-prefix>` to verify the ordered pages, locale, PNG dimensions and scroll bounds. Inspect content and redactions manually before converting the reviewed captures. The GPU and audio gallery images use a separate acquisition with no EFI loaded.
