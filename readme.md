@@ -17,6 +17,7 @@
 </p>
 <p align="center">
   <a href="docs/screenshots.md">interface | интерфейс</a> ·
+  <a href="docs/efi.md">EFI safety | работа с EFI</a> ·
   <a href="docs/roadmap.md">roadmap | планы</a>
 </p>
 

@@ -37,11 +37,11 @@
 
 | area | available | still open |
 | --- | --- | --- |
-| EFI and disks | inspect disks, import a mounted partition, folder or ZIP, add missing OpenCore files | independent boot tests |
+| EFI and disks | inspect disks, request a read-only mount, import a mounted partition, folder or ZIP, add missing OpenCore files | independent boot tests |
 | config.plist and OpenCore | typed tree editor, preview, staging, four matching validators | more version pins |
 | backups | verify hashes, compare snapshots, export and restore to staging | independent recovery media tests |
 | boot logs and help | full log search and comparison, repeat counts, offline articles | more rules and event context |
-| kext | inspect metadata, dependencies and load order | managed installation and rollback |
+| kext | inspect metadata, numeric versions, OS minimums, dependencies and load order | managed installation and rollback |
 | GPU, audio, network and sleep | device reports, power settings and local checks | hardware-specific diagnostic rules |
 | USB and ACPI | port mapping, report export, AML header comparison | installable maps and iasl |
 | NVRAM | selected boot fields, read-only | broader safe field coverage |
@@ -65,7 +65,7 @@ privileged changes require an independently tested authorization and recovery pa
 
 | раздел | доступно | в планах |
 | --- | --- | --- |
-| EFI и диски | просмотр дисков, импорт смонтированного раздела, папки или ZIP, добавление файлов OpenCore | независимая проверка загрузки |
+| EFI и диски | просмотр дисков, подключение только для чтения, импорт смонтированного раздела, папки или ZIP, добавление файлов OpenCore | независимая проверка загрузки |
 | config.plist и OpenCore | редактор дерева, предпросмотр, рабочая копия, четыре версии валидатора | дополнительные версии |
 | резервные копии | проверка хешей, сравнение, экспорт, восстановление в staging | испытания на отдельном носителе |
 | журналы и справка | поиск и сравнение полных журналов, повторы, локальные статьи | новые правила и контекст событий |
