@@ -1,3 +1,4 @@
+import { KextUpdate, updatePlan } from "./KextUpdate";
 import { Evidence } from "./Evidence";
 import { OpenCore } from "./OpenCore";
 import { Dashboard } from "./Dashboard";
@@ -31,7 +32,15 @@ import { useReducedMotion } from "motion/react";
 import * as I from "./icons";
 import * as M from "./model";
 import { articles, messages, names } from "./locales";
-import { Section, Row, Monitor, Logs, Guide, type T } from "./widgets";
+import {
+  Section,
+  Row,
+  GPUReadings,
+  Monitor,
+  Logs,
+  Guide,
+  type T,
+} from "./widgets";
 const icons = [
   I.HouseSimple,
   I.HardDrive,
@@ -70,6 +79,7 @@ const strings = z.array(z.string());
 const updates = z.record(z.string(), z.string().nullable());
 const history = z.array(z.tuple([z.number(), z.string(), z.string()]));
 type Action =
+  | { kind: "kextUpdate"; digest?: string }
   | {
       kind:
         | "start"
@@ -109,6 +119,8 @@ export function App() {
     [notice, tell] = useState(""),
     [bad, error] = useState(false),
     [root, store] = useState("");
+  const [plan, setPlan] = useState<z.infer<typeof updatePlan>>();
+  const [volume, monitorVolume] = useState("");
   const [m, system] = useState<M.Machine>(),
     [r, review] = useState<M.Review>(),
     [backups, list] = useState<string[]>([]),
@@ -156,7 +168,10 @@ export function App() {
     nextRedo: M.Edit[] = [],
   ): Promise<boolean> {
     const kind = action.kind;
-    if (kind === "scan") system(undefined);
+    if (kind === "scan") {
+      system(undefined);
+      monitorVolume("");
+    }
     working(kind);
     tell("");
     error(false);
@@ -174,6 +189,8 @@ export function App() {
           setComparison(undefined);
           revert([]);
           system(undefined);
+          monitorVolume("");
+          setPlan(undefined);
           review(undefined);
           show([]);
 
@@ -204,6 +221,7 @@ export function App() {
         case "partition":
         case "zip":
           if (action.kind === "partition" && action.finder) break;
+          setPlan(undefined);
           review(M.review.parse(data));
           work.setPlan(undefined);
           work.setTables([]);
@@ -231,6 +249,9 @@ export function App() {
           work.setTables((old) => [result, ...old.slice(0, 1)]);
           break;
         }
+        case "kextUpdate":
+          setPlan(updatePlan.parse(data));
+          break;
         case "assemble": {
           const result = assembly.parse(data);
           work.setPlan(result);
@@ -315,6 +336,7 @@ export function App() {
       }
       return true;
     } catch (e) {
+      if (kind === "kextUpdate") setPlan(undefined);
       if (kind === "assemble") work.setPlan(undefined);
       if (kind === "snapshot" || kind === "restore" || kind === "exportBackup")
         inspect(undefined);
@@ -330,7 +352,11 @@ export function App() {
       }
       return false;
     } finally {
-      if (kind === "stage" || (action.kind === "assemble" && action.digest)) {
+      if (
+        kind === "stage" ||
+        ((action.kind === "assemble" || action.kind === "kextUpdate") &&
+          action.digest)
+      ) {
         try {
           list(
             strings.parse(await invoke("run", { action: { kind: "backups" } })),
@@ -680,6 +706,8 @@ export function App() {
     case 0:
       body = (
         <Dashboard
+          key={volume}
+          volume={volume}
           t={t}
           machine={m}
           report={d}
@@ -889,6 +917,16 @@ export function App() {
             {pick}
             {openUpdates}
           </div>
+          {r.kexts.length > 0 && (
+            <KextUpdate
+              plan={plan}
+              t={t}
+              busy={!!busy}
+              request={(digest) => run({ kind: "kextUpdate", digest })}
+              findings={findings}
+              reveal={reveal("staging")}
+            />
+          )}
           <Section title="OC/Kexts" tools={searchBox}>
             {!r.kexts.length && <p>{empty}</p>}
             <KextTable
@@ -977,6 +1015,7 @@ export function App() {
               </div>
             </div>
           )}
+          {page === 8 && <GPUReadings t={t} interval={p.interval} />}
           {page === 7 && (
             <div className="feature-row panel">
               <I.SpeakerHigh weight="fill" size={42} />
@@ -1095,6 +1134,33 @@ export function App() {
     case 9:
       body = (
         <>
+          <Section title={t("Overview volume", "Том в обзоре")}>
+            <Row name={t("Monitor space on", "Контроль места")}>
+              <select
+                aria-label={t("Monitored volume", "Выбранный том")}
+                disabled={!!busy}
+                value={volume}
+                onChange={(e) => monitorVolume(e.target.value)}
+              >
+                <option value="">{t("System Data", "Данные системы")}</option>
+                {m?.volumes.map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+              </select>
+              <button onClick={() => go(0)}>
+                {name(0)}
+                <I.CaretRight />
+              </button>
+            </Row>
+            <p>
+              {t(
+                "Mounted local volumes only. Rescanning resets the selection to system Data.",
+                "Доступны подключённые локальные тома. После повторного сканирования выбирается системный том Data.",
+              )}
+            </p>
+          </Section>
           {hint(t(...copy.theActiveBootPartitionIsUnknown))}
           {m?.disks
             ?.filter((d) => !d.parent)
@@ -1365,7 +1431,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">2.0.0-alpha.1</Row>
+            <Row name="evytools">2.0.0-alpha.2</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />
@@ -1516,6 +1582,7 @@ export function App() {
               "compareBackups",
               "partition",
               "stage",
+              "kextUpdate",
               "compare",
             ].includes(busy) && (
               <button onClick={() => invoke("cancel")}>

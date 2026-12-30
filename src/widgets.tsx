@@ -108,6 +108,31 @@ function Readings({ t }: { t: T }) {
   );
 }
 
+export function GPUReadings({ t, interval }: { t: T; interval: number }) {
+  const { data } = useTelemetry(interval);
+  return (
+    <Section
+      title={t("GPU sensors", "Датчики GPU")}
+      tools={<small>IOAccelerator</small>}
+    >
+      <Row name={t("GPU load", "Загрузка GPU")}>
+        {data?.gpu == null ? "N/A" : data.gpu + "%"}
+      </Row>
+      <Row name={t("GPU temperature", "Температура GPU")}>
+        {data?.gpu_c == null
+          ? t("N/A · no valid reading", "N/A · нет показаний")
+          : data.gpu_c + " °C"}
+      </Row>
+      <p>
+        {t(
+          "Each value is the highest reported across adapters. The two readings may come from different devices.",
+          "Для каждого показателя выбран максимум по адаптерам. Значения могут поступать с разных устройств.",
+        )}
+      </p>
+    </Section>
+  );
+}
+
 export function Monitor({
   t,
   interval,
@@ -181,7 +206,7 @@ export function Monitor({
           </p>
         )}
         <Readings t={t} />
-        <Row name={t("CPU and GPU temperatures", "Температуры CPU и GPU")}>
+        <Row name={t("CPU temperature", "Температура CPU")}>
           {t(
             "N/A · no verified temperature source",
             "N/A · нет проверенного источника температуры",

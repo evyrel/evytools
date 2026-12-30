@@ -13,6 +13,7 @@ function ratio(used: number | undefined, total: number) {
 
 export function Dashboard({
   machine,
+  volume,
   report,
   interval,
   animate,
@@ -23,6 +24,7 @@ export function Dashboard({
   scanning,
 }: {
   machine?: Machine;
+  volume: string;
   report: ReturnType<typeof diagnose>;
   interval: number;
   animate: boolean;
@@ -32,7 +34,10 @@ export function Dashboard({
   openCore: () => void;
   scanning: boolean;
 }) {
-  const { data, history } = useTelemetry(interval);
+  const { data, history } = useTelemetry(interval, volume);
+  const ssd = volume
+    ? machine?.disks?.find((d) => d.id === volume)?.ssd
+    : machine?.solid_state;
   const gpu = machine?.groups.SPDisplaysDataType?.filter((v) => v.sppci_model);
   const ram = Number(machine?.ram);
   const capacity = data?.capacity;
@@ -67,7 +72,7 @@ export function Dashboard({
           ? t("Peak across GPUs", "Макс. по GPU")
           : "N/A",
       data?.gpu ?? null,
-      usage,
+      data?.gpu_c == null ? usage : usage + " · " + data.gpu_c + " °C",
       t("No GPU counter", "Нет счётчика"),
       8,
     ],
@@ -82,8 +87,8 @@ export function Dashboard({
     ],
     [
       I.Database,
-      machine?.solid_state === true ? "SSD" : t("Storage", "Диск"),
-      "Data" + (capacity ? " · " + format(capacity) : ""),
+      ssd === true ? "SSD" : t("Storage", "Диск"),
+      (volume || "Data") + (capacity ? " · " + format(capacity) : ""),
       ratio(
         capacity && data?.available != null
           ? capacity - data.available

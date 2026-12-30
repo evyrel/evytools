@@ -355,3 +355,28 @@ async fn local_workbench() -> Result<()> {
     assert!(tree.diff(&copy).values().all(|x| x == "+"));
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "requires EVY_HOME on a mounted local volume under /Volumes"]
+async fn selected_volume_sample() -> Result<()> {
+    use evy_core::system::{Volume, disks, sample_for};
+    let home = std::path::PathBuf::from(std::env::var("EVY_HOME")?).canonicalize()?;
+    let rows = disks().await?;
+    let selected = rows
+        .iter()
+        .filter(|row| !row.mount.is_empty() && home.starts_with(&row.mount))
+        .find_map(Volume::from_disk)
+        .ok_or_else(|| anyhow::anyhow!("local data volume missing"))?;
+    let data = serde_json::to_value(sample_for(Some(selected)).await)?;
+    let capacity = data["capacity"].as_u64().unwrap_or(0);
+    assert!(capacity > 0);
+    assert!(data["available"].as_u64().is_some_and(|n| n <= capacity));
+    if !data["gpu_c"].is_null() {
+        assert!(
+            data["gpu_c"]
+                .as_u64()
+                .is_some_and(|n| (1..=150).contains(&n))
+        );
+    }
+    Ok(())
+}

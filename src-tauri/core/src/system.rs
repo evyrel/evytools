@@ -60,6 +60,7 @@ pub struct Disk {
     pub uuid: String,
     pub model: String,
     pub smart: String,
+    pub ssd: Option<bool>,
     pub physical: Option<bool>,
     pub external: Option<bool>,
     pub free: Option<u64>,
@@ -128,6 +129,7 @@ pub async fn disks() -> Result<Vec<Disk>> {
             row.fs = string(&v, "FilesystemType");
             if let Some(d) = v.as_dictionary() {
                 row.external = d.get("Internal").and_then(Value::as_boolean).map(|b| !b);
+                row.ssd = d.get("SolidState").and_then(Value::as_boolean);
                 row.free = d.get("FreeSpace").and_then(Value::as_unsigned_integer);
             }
         }
@@ -376,6 +378,7 @@ pub async fn scan(full: bool) -> Machine {
 #[derive(Serialize, Default)]
 pub struct Sample {
     pub(crate) gpu: Option<u64>,
+    gpu_c: Option<u64>,
     pub(crate) ticks: Vec<u64>,
     pub(crate) memory: BTreeMap<String, u64>,
     pressure: Option<u8>,
@@ -460,7 +463,29 @@ user 20"
         1
     );
 }
-async fn gpu_load() -> Option<u64> {
+fn gpu_stats(devices: &Value) -> Option<(Option<u64>, Option<u64>)> {
+    let devices = devices.as_array()?;
+    let peak = |name: &str, lo: u64, hi: u64| {
+        devices
+            .iter()
+            .filter_map(|device| {
+                let stats = device
+                    .as_dictionary()?
+                    .get("PerformanceStatistics")?
+                    .as_dictionary()?;
+                stats
+                    .get(name)?
+                    .as_unsigned_integer()
+                    .filter(|n| (lo..=hi).contains(n))
+            })
+            .max()
+    };
+    Some((
+        peak("Device Utilization %", 0, 100),
+        peak("Temperature(C)", 1, 150),
+    ))
+}
+async fn gpu_readings() -> Option<(Option<u64>, Option<u64>)> {
     let (ok, bytes) = command(
         "/usr/sbin/ioreg",
         &["-ar", "-c", "IOAccelerator", "-d", "1"],
@@ -472,29 +497,71 @@ async fn gpu_load() -> Option<u64> {
         return None;
     }
     let devices = Value::from_reader(Cursor::new(bytes)).ok()?;
-    devices
-        .as_array()?
-        .iter()
-        .filter_map(|device| {
-            let stats = device
-                .as_dictionary()?
-                .get("PerformanceStatistics")?
-                .as_dictionary()?;
-            stats
-                .get("Device Utilization %")?
-                .as_unsigned_integer()
-                .filter(|n| *n <= 100)
-        })
-        .max()
+    gpu_stats(&devices)
 }
 
-fn volume_space() -> Option<(u64, u64)> {
+#[derive(Clone)]
+pub struct Volume {
+    device: String,
+    path: std::ffi::CString,
+    fsid: u64,
+}
+
+fn mount_device(path: &std::ffi::CStr) -> Option<u64> {
+    use std::os::unix::{ffi::OsStrExt, fs::MetadataExt};
+    Some(
+        std::fs::metadata(std::ffi::OsStr::from_bytes(path.to_bytes()))
+            .ok()?
+            .dev(),
+    )
+}
+fn stat(path: &std::ffi::CStr) -> Option<libc::statfs> {
     let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
-    // macOS initializes the full structure on success. No user path crosses the FFI boundary.
-    if unsafe { libc::statfs(c"/System/Volumes/Data".as_ptr(), info.as_mut_ptr()) } != 0 {
+    // statfs initializes the structure on success.
+    if unsafe { libc::statfs(path.as_ptr(), info.as_mut_ptr()) } != 0 {
         return None;
     }
-    let info = unsafe { info.assume_init() };
+    Some(unsafe { info.assume_init() })
+}
+fn matches_mount(info: &libc::statfs, device: &str, path: &std::ffi::CStr) -> bool {
+    let equal = |buf: &[libc::c_char], expected: &[u8]| {
+        buf.iter()
+            .map(|b| *b as u8)
+            .take_while(|b| *b != 0)
+            .eq(expected.iter().copied())
+    };
+    equal(&info.f_mntfromname, format!("/dev/{device}").as_bytes())
+        && equal(&info.f_mntonname, path.to_bytes())
+        && info.f_flags & libc::MNT_LOCAL as u32 != 0
+}
+impl Volume {
+    pub fn from_disk(row: &Disk) -> Option<Self> {
+        if !row.mounted
+            || row.format == "EFI"
+            || std::path::Path::new(&row.mount).parent() != Some(std::path::Path::new("/Volumes"))
+        {
+            return None;
+        }
+        let path = std::ffi::CString::new(row.mount.as_str()).ok()?;
+        let info = stat(&path)?;
+        let fsid = mount_device(&path)?;
+        matches_mount(&info, &row.id, &path).then(|| Self {
+            device: row.id.clone(),
+            path,
+            fsid,
+        })
+    }
+}
+fn volume_space(selected: Option<Volume>) -> Option<(u64, u64)> {
+    let info = if let Some(v) = selected {
+        let info = stat(&v.path)?;
+        if !matches_mount(&info, &v.device, &v.path) || mount_device(&v.path)? != v.fsid {
+            return None;
+        }
+        info
+    } else {
+        stat(c"/System/Volumes/Data")?
+    };
     let unit = u64::from(info.f_bsize);
     let capacity = info.f_blocks.checked_mul(unit)?;
     let available = info.f_bavail.checked_mul(unit)?;
@@ -502,8 +569,11 @@ fn volume_space() -> Option<(u64, u64)> {
 }
 
 pub async fn sample() -> Sample {
+    sample_for(None).await
+}
+pub async fn sample_for(volume: Option<Volume>) -> Sample {
     let (gpu, vm, stats, space) = tokio::join!(
-        gpu_load(),
+        gpu_readings(),
         text("/usr/bin/vm_stat", &[]),
         text(
             "/usr/sbin/sysctl",
@@ -514,7 +584,7 @@ pub async fn sample() -> Sample {
                 "kern.memorystatus_vm_pressure_level"
             ]
         ),
-        tokio::task::spawn_blocking(volume_space)
+        tokio::task::spawn_blocking(move || volume_space(volume))
     );
     let boot = field(&stats, "kern.boottime");
     let pressure = field(&stats, "kern.memorystatus_vm_pressure_level");
@@ -534,8 +604,10 @@ pub async fn sample() -> Sample {
         )
     };
     let space = space.ok().flatten();
+    let (gpu, gpu_c) = gpu.unwrap_or_default();
     Sample {
         gpu,
+        gpu_c,
         ticks: if status == 0 {
             buf.map(u64::from).to_vec()
         } else {
@@ -747,4 +819,23 @@ fn only_unique_physical_efi_can_be_mounted() {
     disks[1].mounted = false;
     disks[1].format = "Apple_APFS".into();
     assert!(!valid(&disks));
+}
+
+#[test]
+fn independent_gpu_sensors() {
+    let v = serde_json::json!([{"PerformanceStatistics":{"Device Utilization %":0,"Temperature(C)":65}},{"PerformanceStatistics":{"Temperature(C)":255,"Device Utilization %":101}}]);
+    let devices = plist::to_value(&v).unwrap();
+    assert_eq!(gpu_stats(&devices), Some((Some(0), Some(65))));
+    assert_eq!(gpu_stats(&Value::Array(vec![])), Some((None, None)));
+    assert!(
+        Volume::from_disk(&Disk {
+            mounted: true,
+            format: "EFI".into(),
+            mount: "/Volumes/EFI".into(),
+            ..Default::default()
+        })
+        .is_none()
+    );
+    let root = stat(c"/").unwrap();
+    assert!(!matches_mount(&root, "disk999s1", c"/Volumes/Absent"));
 }

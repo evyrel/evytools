@@ -1,5 +1,10 @@
 # roadmap
 
+## 2.0.0-alpha.2
+
+- monitored local volumes, IOAccelerator GPU temperatures and offline staging from six pinned archives
+- remaining work includes CPU sensors, signature verification and physical recovery tests
+
 ## 2.0.0-alpha.1
 
 - monochrome system overview, vertical coverage indicator and four live dials
@@ -41,7 +46,7 @@
 | config.plist and OpenCore | typed tree editor, preview, staging, four matching validators | more version pins |
 | backups | verify hashes, compare snapshots, export and restore to staging | independent recovery media tests |
 | boot logs and help | full log search and comparison, repeat counts, offline articles | more rules and event context |
-| kext | inspect metadata, numeric versions, OS minimums, dependencies and load order | managed installation and rollback |
+| kext | inspect metadata, numeric versions, OS minimums, dependencies and load order, stage pinned updates | managed installation and rollback |
 | GPU, audio, network and sleep | device reports, power settings and local checks | hardware-specific diagnostic rules |
 | USB and ACPI | port mapping, report export, AML header comparison | installable maps and iasl |
 | NVRAM | selected boot fields, read-only | broader safe field coverage |
@@ -69,7 +74,7 @@ privileged changes require an independently tested authorization and recovery pa
 | config.plist и OpenCore | редактор дерева, предпросмотр, рабочая копия, четыре версии валидатора | дополнительные версии |
 | резервные копии | проверка хешей, сравнение, экспорт, восстановление в staging | испытания на отдельном носителе |
 | журналы и справка | поиск и сравнение полных журналов, повторы, локальные статьи | новые правила и контекст событий |
-| kext | метаданные, зависимости, порядок загрузки | установка и откат |
+| kext | метаданные, зависимости, порядок загрузки, подготовка обновлений | установка и откат |
 | GPU, аудио, сеть и сон | сведения об устройствах, параметры питания, локальные проверки | правила диагностики для конкретного оборудования |
 | USB и ACPI | карта портов, экспорт отчёта, сравнение заголовков AML | установочная карта, iasl |
 | NVRAM | чтение отдельных загрузочных полей | расширение списка безопасных полей |

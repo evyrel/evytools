@@ -23,7 +23,7 @@
 
 ## english
 
-**2.0.0-alpha.1 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
+**2.0.0-alpha.2 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
 
 ### installation and requirements
 
@@ -31,11 +31,11 @@
 2. open the image, copy `evytools.app` to Applications and launch it. this preview has no Developer ID signature or notarization. if macOS blocks it, follow the [source build](#development) instructions with system protections enabled.
 3. connect the DATA volume or choose a parent folder for local storage. the default is `/Volumes/DATA/evytools`. switching folders opens a separate store and leaves existing history in place.
 
-the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.3. earlier versions and AMD processors still need testing.
+the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.4. earlier versions and AMD processors still need testing.
 
 ### interface
 
-the vertical health scale shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the four dials show CPU and GPU load, estimated RAM usage and data volume allocation. CPU requires two samples. N/A indicates an unavailable value. see [measurements and limits](docs/diagnostics.md).
+the vertical health scale shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the four dials show CPU and GPU load, estimated RAM usage and selected volume allocation. choose a mounted local volume in **Disks**. the GPU temperature, when available, is the highest reported value across devices. CPU requires two samples. N/A indicates an unavailable value. see [measurements and limits](docs/diagnostics.md).
 
 choose **OpenCore** on the overview to review the running version, open an EFI and inspect indexed sections. use **More** for disks, backups, USB and updates. the [interface study](docs/design.md) describes the layout.
 
@@ -47,6 +47,7 @@ open help to revisit the first-launch introduction. use the appearance settings 
 
 - **USB.** scan ports, connect a device, rescan and filter changes. save labels locally or export a private plist in reports. the map describes observed ports and cannot be installed as a kext.
 - **ACPI.** open an AML or DAT file up to 4 MiB. compare the last two headers, lengths, checksums and SHA-256 values. you can also select an AML from the imported EFI.
+- **kext.** [prepare an update](docs/releases/2.0.0-alpha.2.md) from a supported RELEASE ZIP. review the file changes before creating a backup and a separate staged copy.
 - **EFI builder.** import a folder with OC/config.plist. install a matching archive with `bash scripts/validator.sh 1.0.8` or another supported version. preview the additions, review findings and confirm to create a backup and a candidate in staging. the builder only adds missing OpenCore files. supply your own kexts, ACPI and configuration.
 
 - **system.** run a scan to check CPU, memory, graphics, audio, USB, PCI, network and disks. open an EFI snapshot for boot checks. the score gives each applicable check equal weight. network, sleep and updates have separate pages. sleep displays power settings, active assertions and matching events from an imported log.
@@ -92,7 +93,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 2.0.0-alpha.1 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
+**предварительная версия 2.0.0-alpha.2 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
 
 ### установка и требования
 
@@ -100,11 +101,11 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 2. откройте образ, скопируйте `evytools.app` в «программы» и запустите приложение. у сборки нет подписи Developer ID и нотарификации. если macOS блокирует запуск, [соберите приложение из исходников](#разработка), оставив системную защиту включённой.
 3. подключите том DATA или выберите родительскую папку для локальных данных. по умолчанию используется `/Volumes/DATA/evytools`. при смене папки приложение открывает отдельное хранилище. история остаётся на прежнем месте.
 
-целевая версия macOS для сборки x86_64 - 12. проверено на Intel с macOS 15.8.3. более ранние версии и процессоры AMD требуют отдельной проверки.
+целевая версия macOS для сборки x86_64 - 12. проверено на Intel с macOS 15.8.4. более ранние версии и процессоры AMD требуют отдельной проверки.
 
 ### интерфейс
 
-вертикальная шкала показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на шкалу, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. четыре шкалы показывают загрузку CPU и GPU, оценку занятой RAM и долю занятого места на томе Data. для CPU нужны два замера. N/A означает отсутствие данных. подробнее в [описании измерений](docs/diagnostics.md).
+вертикальная шкала показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на шкалу, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. четыре шкалы показывают загрузку CPU и GPU, оценку занятой RAM и долю занятого места на выбранном томе. выберите подключённый локальный том в разделе **Диски**. если доступны датчики GPU, отображается максимальная температура. для CPU нужны два замера. N/A означает отсутствие данных. подробнее в [описании измерений](docs/diagnostics.md).
 
 выберите **OpenCore** в обзоре, чтобы увидеть текущую версию, открыть EFI и проверить разделы конфигурации. диски, копии, USB и обновления находятся в меню **Ещё**.
 
@@ -116,6 +117,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 - **USB.** найдите порты, подключите устройство, обновите карту и отфильтруйте изменения. сохраните подписи или экспортируйте личный plist в reports. карта описывает обнаруженные порты. устанавливать её как kext нельзя.
 - **ACPI.** откройте AML или DAT до 4 МиБ либо выберите AML из импортированной EFI. сравните заголовки, длину, контрольную сумму и SHA-256 двух последних таблиц.
+- **kext.** [подготовьте обновление](docs/releases/2.0.0-alpha.2.md) из поддерживаемого архива RELEASE. сверьте список изменений перед созданием резервной и рабочей копий.
 - **конструктор EFI.** импортируйте папку с OC/config.plist. установите нужный архив командой `bash scripts/validator.sh 1.0.8`, указав подходящую версию. проверьте состав и замечания, затем подтвердите создание резервной копии и кандидата в staging. конструктор добавляет только отсутствующие файлы OpenCore. конфигурацию, kext и ACPI нужно подготовить самостоятельно.
 
 - **система.** запустите сканирование для проверки процессора, памяти, графики, звука, USB, PCI, сети и дисков. откройте снимок EFI для проверки загрузчика. у всех применимых проверок одинаковый вес. сеть, сон и обновления вынесены в отдельные разделы. в разделе сна доступны параметры питания, блокировки сна и события из открытого журнала.

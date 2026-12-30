@@ -11,7 +11,7 @@ export function cpuLoad(previous: number[], current: number[]) {
     : null;
 }
 
-export function useTelemetry(interval: number) {
+export function useTelemetry(interval: number, volume?: string) {
   const [data, set] = useState<ReturnType<typeof sample.parse>>();
   const [history, points] = useState<number[]>([]);
   useEffect(() => {
@@ -24,7 +24,9 @@ export function useTelemetry(interval: number) {
       if (disposed || pending || document.hidden) return;
       pending = true;
       try {
-        const reading = sample.parse(await invoke("sample"));
+        const reading = sample.parse(
+          await invoke("sample", { volume: volume || null }),
+        );
         if (disposed || document.hidden) return;
         const load = cpuLoad(previous, reading.ticks);
         previous = reading.ticks;
@@ -54,6 +56,6 @@ export function useTelemetry(interval: number) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [interval]);
+  }, [interval, volume]);
   return { data, history };
 }

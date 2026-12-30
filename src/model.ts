@@ -28,6 +28,7 @@ export const start = z.object({
 const dictionary = z.record(str, str);
 export const machine = z.object({
   cpu: str,
+  volumes: z.array(str.regex(/^disk[0-9]+(?:s[0-9]+)*$/)).default([]),
   frequency: num.positive().nullish(),
   solid_state: bool.nullish(),
   cores: str,
@@ -49,6 +50,7 @@ export const machine = z.object({
         uuid: str,
         model: str.default(""),
         smart: str,
+        ssd: bool.nullish(),
         physical: bool.nullish(),
         external: bool.nullable(),
         free: num.nullable(),
@@ -124,6 +126,7 @@ export const averages = z
   )
   .max(7);
 export const sample = z.object({
+  gpu_c: num.int().min(1).max(150).nullish().catch(null),
   gpu: num.min(0).max(100).nullish(),
   write_failed: bool.optional(),
   ticks: z.array(num),

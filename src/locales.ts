@@ -28,6 +28,14 @@ export const messages: Record<string, [string, string]> = {
     "Install the matching archive with scripts/validator.sh.",
     "Установите соответствующий архив через scripts/validator.sh.",
   ],
+  pin: [
+    "Archive hash does not match a supported official release.",
+    "Хеш архива не совпадает с поддерживаемым официальным релизом.",
+  ],
+  bundle: [
+    "Cannot replace this bundle safely. Check identifiers, versions, nested plug-ins and Kernel/Add.",
+    "Замена небезопасна. Проверьте идентификаторы, версии, вложенные плагины и Kernel/Add.",
+  ],
   vault: [
     "Building a sealed EFI is unavailable.",
     "Сборка EFI с Vault недоступна.",

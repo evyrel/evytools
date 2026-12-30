@@ -19,6 +19,7 @@ use tokio::sync::{Mutex, Notify};
 type Response = Result<Value, String>;
 #[derive(Default)]
 struct Session {
+    update_archive: Option<PathBuf>,
     mounted: std::collections::BTreeSet<String>,
     storage: Option<Storage>,
     tree: Option<Tree>,
@@ -28,6 +29,7 @@ struct Session {
 }
 #[derive(Default)]
 struct State {
+    volumes: Mutex<std::collections::BTreeMap<String, system::Volume>>,
     session: Mutex<Session>,
     search: Mutex<()>,
     stop: Arc<AtomicBool>,
@@ -77,6 +79,9 @@ enum Action {
     },
     Assemble {
         version: String,
+        digest: Option<String>,
+    },
+    KextUpdate {
         digest: Option<String>,
     },
     Folder,
@@ -147,8 +152,21 @@ fn cancel(state: tauri::State<'_, State>) {
     state.signal.notify_waiters();
 }
 #[tauri::command]
-async fn sample(state: tauri::State<'_, State>) -> Response {
-    let reading = system::sample().await;
+async fn sample(state: tauri::State<'_, State>, volume: Option<String>) -> Response {
+    let selected = if let Some(key) = volume {
+        Some(
+            state
+                .volumes
+                .lock()
+                .await
+                .get(&key)
+                .cloned()
+                .ok_or("changed")?,
+        )
+    } else {
+        None
+    };
+    let reading = system::sample_for(selected).await;
     let mut value = encode(&reading)?;
     if let Ok(mut session) = state.session.try_lock()
         && let Some(store) = session.storage.clone()
@@ -204,7 +222,9 @@ fn error(e: anyhow::Error) -> String {
     match e.to_string().as_str() {
         "offline" | "storage" | "space" | "size" | "path" | "cancel" | "integrity" | "version"
         | "changed" | "roundtrip" | "duplicate" | "dictionary" | "validator" | "type" | "efi"
-        | "edit" | "usb" | "archive" | "vault" | "unchanged" | "mount" => e.to_string(),
+        | "edit" | "usb" | "archive" | "vault" | "unchanged" | "mount" | "pin" | "bundle" => {
+            e.to_string()
+        }
         _ => "failed".into(),
     }
 }
@@ -332,6 +352,7 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
     s.ports.clear();
     s.log = None;
     s.tree = None;
+    s.update_archive = None;
     Ok(
         json!({"fresh":fresh,"page":page,"prefs":prefs,"backups":backups,"path":base.join("evytools")}),
     )
@@ -391,7 +412,16 @@ async fn run(
                     )
                     .map_err(error)?;
             }
-            return encode(machine);
+            let volumes = machine
+                .disks
+                .iter()
+                .flatten()
+                .filter_map(|d| system::Volume::from_disk(d).map(|v| (d.id.clone(), v)))
+                .collect::<std::collections::BTreeMap<_, _>>();
+            let mut result = encode(&machine)?;
+            result["volumes"] = json!(volumes.keys().collect::<Vec<_>>());
+            *state.volumes.lock().await = volumes;
+            return Ok(result);
         }
         Action::Page { index } => {
             if index >= 19 {
@@ -424,6 +454,29 @@ async fn run(
                     .map_err(error)?,
             );
         }
+        Action::KextUpdate { digest } => {
+            let path = if digest.is_some() {
+                s.update_archive.take().ok_or("changed")?
+            } else {
+                s.update_archive = None;
+                pick(false, &["zip"]).await?
+            };
+            let tree = s.tree.as_ref().ok_or("efi")?.clone();
+            let archive = path.clone();
+            let preview = digest.is_none();
+            let result = tokio::task::spawn_blocking(move || {
+                encode(
+                    tree.update(&archive, &store, digest.as_deref(), &stop)
+                        .map_err(error)?,
+                )
+            })
+            .await
+            .map_err(|_| "failed")??;
+            if preview {
+                s.update_archive = Some(path);
+            }
+            return Ok(result);
+        }
         Action::History => return encode(store.history().map_err(error)?),
         Action::Folder | Action::Zip | Action::Compare => {
             let path = if cfg!(feature = "visual-qa")
@@ -447,6 +500,7 @@ async fn run(
                     )
                     .map_err(error)?;
             }
+            s.update_archive = None;
             s.tree = Some(new);
             return encode(report);
         }
@@ -495,6 +549,7 @@ async fn run(
                     &format!("{} | {}", report.files.len(), report.issues.len()),
                 )
                 .map_err(error)?;
+            s.update_archive = None;
             s.tree = Some(tree);
             return encode(report);
         }

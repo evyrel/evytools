@@ -19,9 +19,9 @@ The observed data panel separates inventory and imported log counts from scored 
 ## how to read the dials
 
 - CPU uses the difference between two Mach tick samples. Counter resets and missing intervals restart sampling.
-- GPU uses the largest available IOAccelerator utilization counter. A machine with several GPUs can report a peak without identifying the originating card.
+- GPU uses the largest available IOAccelerator utilization counter. Temperature uses the highest integer Temperature(C) reading from 1 to 150 °C. The two peaks can come from different GPUs. CPU temperature is unavailable.
 - RAM is an estimate based on anonymous, wired and compressed pages. Check memory pressure and swap on the hardware page.
-- Storage shows the fraction of the system Data volume unavailable to the current account. APFS shared allocation can include other volumes. The SSD label requires a positive SolidState property.
+- Storage shows the fraction of the selected volume (system Data by default) unavailable to the current account. APFS shared allocation can include other volumes. The SSD label requires a positive SolidState property.
 - The report export contains a scan summary, issue codes and backup counts. Review it locally before sharing. Log contents and serial numbers are excluded.
 
 ## как читать результаты
@@ -30,4 +30,4 @@ The observed data panel separates inventory and imported log counts from scored 
 
 Список устройств, число строк журнала и недоступные температуры не влияют на баллы. Наличие файлов не гарантирует успешную загрузку. Импортированная EFI может относиться к другому компьютеру. Для проверки схемы нужен ocvalidate подходящей версии.
 
-CPU показывает загрузку между двумя замерами. GPU показывает пиковую загрузку среди доступных счётчиков. RAM оценивается по страницам памяти. Шкала диска учитывает место, недоступное текущему пользователю на системном томе Data, включая общее пространство APFS. Метка SSD появляется только при подтверждении типа носителя системой.
+CPU показывает загрузку между двумя замерами. GPU показывает пиковую загрузку среди доступных счётчиков. Температура GPU берётся отдельно из максимального целого показания Temperature(C) в диапазоне от 1 до 150 °C. Температура CPU недоступна. RAM оценивается по страницам памяти. Шкала диска учитывает место, недоступное текущему пользователю на выбранном томе (по умолчанию Data), включая общее пространство APFS. Метка SSD появляется только при подтверждении типа носителя системой.

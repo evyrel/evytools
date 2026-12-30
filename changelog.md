@@ -1,5 +1,11 @@
 # changelog
 
+## 2.0.0-alpha.2 · 2026-12-31 · preview
+
+- select a local volume, show available GPU temperatures and stage [verified kext archives](docs/releases/2.0.0-alpha.2.md)
+
+Добавлены выбор тома, температура GPU при наличии датчика и подготовка обновлений kext на отдельной копии EFI.
+
 ## 2.0.0-alpha.1 · 2026-12-22 · preview
 
 - rebuild the overview, add live volume telemetry and separate coverage from health

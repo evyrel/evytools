@@ -58,8 +58,10 @@ the optional visual-qa feature captures the app web view locally for review. the
 
 The active monitor owns a single sequential polling loop. Hiding the webview clears its timer and CPU baseline. Missing ticks, counter resets and zero elapsed ticks yield no load. The next valid interval starts a new series.
 
-Volume readings come from statfs on /System/Volumes/Data in a blocking task. The fraction unavailable to the current user includes shared APFS allocation. This is a volume view. A physical SSD type or device model cannot be inferred from the mount path. GPU load is the maximum available IOAccelerator counter.
+Volume readings come from statfs on /System/Volumes/Data or a selected local mount in a blocking task. The native scan maps disk identifiers to direct children of /Volumes and excludes EFI. Samples recheck the mount path, device name, local flag and device number. The webview supplies only a scan identifier. The fraction unavailable to the current user includes shared APFS allocation. This is a volume view. A physical SSD type or device model cannot be inferred from the mount path. GPU load is the maximum available IOAccelerator counter.
 
 ## OpenCore and extensions
+
+Kext preparation operates on the imported snapshot. The native picker retains the local ZIP path for one confirmation. Rust hashes the archive before parsing and matches the bundled release table. Confirmation recomputes a digest of archive, snapshot source, file hashes and proposed directories. A verified backup precedes the staged copy. There is no write to the imported path. See the [procedure and limitations](releases/2.0.0-alpha.2.md).
 
 The OpenCore tab compares the current filtered NVRAM reading with an imported snapshot. The two version sources are kept separate. Counts describe indexed plist values. An incomplete index cannot establish absence. Schema checks still require the matching local validator. Kext version ordering accepts one to four numeric fields with an optional v prefix. Ambiguous tags remain unclassified. LSMinimumSystemVersion only establishes a lower bound and gives no assurance of driver or kernel compatibility.

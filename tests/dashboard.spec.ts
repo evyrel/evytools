@@ -10,20 +10,24 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
       value: {
         invoke: async (
           cmd: string,
-          { action }: { action?: { kind: string } } = {},
+          {
+            action,
+            volume,
+          }: { action?: { kind: string }; volume?: string } = {},
         ) => {
           if (cmd === "sample") {
             const n = ++samples;
             document.body.dataset.samples = String(n);
             return {
               ticks: [n, n, n * 6, n * 2],
+              gpu_c: n === 1 ? 61 : 255,
               gpu: n === 1 ? 0 : null,
               memory: { used: 50 },
               pressure: null,
               swap: null,
               uptime: 1,
               capacity: 100,
-              available: 0,
+              available: volume === "disk4s1" ? 80 : 0,
             };
           }
           if (action?.kind === "start")
@@ -38,6 +42,7 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
               arch: "x86_64",
               stamp: 1,
               disks: [],
+              volumes: ["disk4s1"],
               groups: {},
               nvram: null,
             };
@@ -49,7 +54,9 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
   await page.goto("/");
   const values = page.locator(".dial strong");
   await expect(values).toHaveText(["N/A", "0%", "50%", "100%"]);
+  await expect(page.getByText(/61 °C/)).toBeVisible();
   await page.clock.fastForward(31000);
+  await expect(page.getByText(/255 °C/)).toHaveCount(0);
   await expect(values).toHaveText(["40%", "N/A", "50%", "100%"]);
   const visibility = async (hidden: boolean) =>
     page.evaluate((hidden) => {
@@ -67,6 +74,13 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
   await expect(values.first()).toHaveText("N/A");
   await page.clock.fastForward(31000);
   await expect(values.first()).toHaveText("40%");
+  if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
+    await page.locator(".more summary").click();
+  await page.locator("nav button").filter({ hasText: "Disks" }).click();
+  await page.getByLabel("Monitored volume").selectOption("disk4s1");
+  await page.locator("nav button").first().click();
+  await expect(values.last()).toHaveText("20%");
+  await expect(page.getByText(/disk4s1/)).toBeVisible();
 });
 
 test("OpenCore shortcut separates running and imported versions", async ({
@@ -77,7 +91,7 @@ test("OpenCore shortcut separates running and imported versions", async ({
       value: {
         invoke: async (
           _cmd: string,
-          { action }: { action?: { kind: string } } = {},
+          { action }: { action?: { kind: string; digest?: string } } = {},
         ) => {
           if (action?.kind === "start")
             return { path: "/test", prefs: null, backups: [] };
@@ -97,6 +111,19 @@ test("OpenCore shortcut separates running and imported versions", async ({
                 "boot-args": "-v keepsyms=1",
               },
             };
+          if (action?.kind === "backups") return ["backup-id"];
+          if (action?.kind === "kextUpdate")
+            return {
+              digest: "a".repeat(64),
+              archive: "b".repeat(64),
+              changes: [["Lilu.kext", "1.7.1", "1.7.2"]],
+              paths: { "OC/Kexts/Lilu.kext/Contents/Info.plist": "~" },
+              issues: [],
+              saved:
+                action.digest === "a".repeat(64)
+                  ? ["backup-id", "stage-id"]
+                  : null,
+            };
           if (action?.kind === "folder")
             return {
               version: "1.0.7",
@@ -115,7 +142,17 @@ test("OpenCore shortcut separates running and imported versions", async ({
                 ],
               ],
               containers: [[["Kernel"], "dictionary", "0"]],
-              kexts: [],
+              kexts: [
+                {
+                  name: "Lilu.kext",
+                  id: "as.vit9696.Lilu",
+                  version: "1.7.1",
+                  min: "",
+                  arch: "x86_64",
+                  deps: [],
+                  enabled: true,
+                },
+              ],
               acpi: [],
             };
           return null;
@@ -133,4 +170,10 @@ test("OpenCore shortcut separates running and imported versions", async ({
   await expect(page.getByText("1 / 2 observed flags matched")).toBeVisible();
   await page.getByRole("button", { name: "Boot logs", exact: true }).click();
   await expect(page.locator("h1")).toHaveText("Boot");
+  await page.locator("nav button").filter({ hasText: "kext" }).click();
+  await page.getByText("Check release ZIP").click();
+  await expect(page.getByText("1.7.1 → 1.7.2")).toBeVisible();
+  await expect(page.getByText("stage-id")).toHaveCount(0);
+  await page.getByText("Back up and stage").click();
+  await expect(page.getByText("stage-id")).toBeVisible();
 });

@@ -17,6 +17,7 @@ const MAX: u64 = 64 * 1024 * 1024;
 const CONFIG: &str = "OC/config.plist";
 mod builder;
 mod editor;
+mod update;
 pub use editor::{Edit, Preview};
 pub const VALIDATORS: &str = include_str!("../../../resources/validators.txt");
 fn validator(loader: &str) -> Option<(&'static str, &'static str)> {
@@ -273,7 +274,7 @@ impl Tree {
         store.save(
             if backup {
                 "backup"
-            } else if matches!(reason, "edit" | "build") {
+            } else if matches!(reason, "edit" | "build" | "kext update") {
                 "stage"
             } else {
                 "restore"
