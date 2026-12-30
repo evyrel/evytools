@@ -23,7 +23,7 @@
 
 ## english
 
-**2.0.0-alpha.2 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
+**2.0.0-alpha.3 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
 
 ### installation and requirements
 
@@ -35,7 +35,7 @@ the build targets macOS 12 on x86_64. tested on Intel with macOS 15.8.4. earlier
 
 ### interface
 
-the vertical health scale shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the four dials show CPU and GPU load, estimated RAM usage and selected volume allocation. choose a mounted local volume in **Disks**. the GPU temperature, when available, is the highest reported value across devices. CPU requires two samples. N/A indicates an unavailable value. see [measurements and limits](docs/diagnostics.md).
+the vertical health scale shows completed checks until all required results are available. select it to inspect the evidence. a quick scan cannot produce a score. SMART requires a verified reading on every physical disk to pass. an unsupported reading leaves the check open unless a disk reports failure. the four dials show CPU and GPU load, estimated RAM usage and selected volume allocation. choose a mounted local volume in **Disks**. the CPU caption includes [AppleSMC TC0D](docs/releases/2.0.0-alpha.3.md) when available. the GPU temperature, when available, is the highest reported value across devices. CPU requires two samples. N/A indicates an unavailable value. see [measurements and limits](docs/diagnostics.md).
 
 choose **OpenCore** on the overview to review the running version, open an EFI and inspect indexed sections. use **More** for disks, backups, USB and updates. the [interface study](docs/design.md) describes the layout.
 
@@ -93,7 +93,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 2.0.0-alpha.2 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
+**предварительная версия 2.0.0-alpha.3 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
 
 ### установка и требования
 
@@ -105,7 +105,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ### интерфейс
 
-вертикальная шкала показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на шкалу, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. четыре шкалы показывают загрузку CPU и GPU, оценку занятой RAM и долю занятого места на выбранном томе. выберите подключённый локальный том в разделе **Диски**. если доступны датчики GPU, отображается максимальная температура. для CPU нужны два замера. N/A означает отсутствие данных. подробнее в [описании измерений](docs/diagnostics.md).
+вертикальная шкала показывает число выполненных проверок. итоговая оценка появится, когда будут известны все обязательные результаты. нажмите на шкалу, чтобы изучить их. после быстрой проверки итогового балла нет. для успешной проверки SMART нужен статус Verified у всех физических дисков. если диск не поддерживает SMART, результат остаётся неизвестным, пока ни один диск не сообщает об отказе. четыре шкалы показывают загрузку CPU и GPU, оценку занятой RAM и долю занятого места на выбранном томе. выберите подключённый локальный том в разделе **Диски**. при наличии [AppleSMC TC0D](docs/releases/2.0.0-alpha.3.md) под шкалой CPU отображается температура. если доступны датчики GPU, отображается максимальная температура. для CPU нужны два замера. N/A означает отсутствие данных. подробнее в [описании измерений](docs/diagnostics.md).
 
 выберите **OpenCore** в обзоре, чтобы увидеть текущую версию, открыть EFI и проверить разделы конфигурации. диски, копии, USB и обновления находятся в меню **Ещё**.
 

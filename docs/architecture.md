@@ -56,6 +56,8 @@ the system font stack lets macOS choose the optical size. page headings scale fr
 
 the optional visual-qa feature captures the app web view locally for review. the production package excludes the capture code. keep raw captures outside the repository. only reviewed webp images with hardware and personal details hidden may be published.
 
+The AppleSMC client reads TC0D metadata and accepts only a two-byte sp78 value. The read commands follow the [AppleSMC user client protocol](https://github.com/hholtmann/smcFanControl/blob/master/smc-command/smc.h). Connections are scoped to one sample. A 500 ms timeout limits the wait and a process-wide guard prevents accumulating calls if a driver stalls. The UI receives an optional whole-degree value. There is no SMC write path.
+
 The active monitor owns a single sequential polling loop. Hiding the webview clears its timer and CPU baseline. Missing ticks, counter resets and zero elapsed ticks yield no load. The next valid interval starts a new series.
 
 Volume readings come from statfs on /System/Volumes/Data or a selected local mount in a blocking task. The native scan maps disk identifiers to direct children of /Volumes and excludes EFI. Samples recheck the mount path, device name, local flag and device number. The webview supplies only a scan identifier. The fraction unavailable to the current user includes shared APFS allocation. This is a volume view. A physical SSD type or device model cannot be inferred from the mount path. GPU load is the maximum available IOAccelerator counter.

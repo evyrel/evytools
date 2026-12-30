@@ -1,5 +1,11 @@
 # changelog
 
+## 2.0.0-alpha.3 · 2026-12-31 · preview
+
+- add read-only CPU temperature, reduce scan process launches and [exercise recovery on a remounted APFS image](docs/releases/2.0.0-alpha.3.md)
+
+Добавлены температура CPU и проверка восстановления на повторно подключённом образе APFS. Сокращено число процессов при сканировании.
+
 ## 2.0.0-alpha.2 · 2026-12-31 · preview
 
 - select a local volume, show available GPU temperatures and stage [verified kext archives](docs/releases/2.0.0-alpha.2.md)

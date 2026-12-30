@@ -1,6 +1,7 @@
 pub mod acpi;
 pub mod efi;
 pub mod monitor;
+mod smc;
 pub mod storage;
 pub mod system;
 pub mod trace;

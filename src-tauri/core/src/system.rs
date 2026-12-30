@@ -108,34 +108,44 @@ pub async fn disks() -> Result<Vec<Disk>> {
     {
         flatten(item, "", &mut out);
     }
-    for row in &mut out {
-        if row.parent.is_empty() || row.format == "EFI" || row.mounted {
-            let Ok(raw) = stdout("/usr/sbin/diskutil", &["info", "-plist", &row.id]).await else {
-                continue;
-            };
-            let Ok(v) = Value::from_reader(Cursor::new(raw)) else {
-                continue;
-            };
-            row.uuid = string(&v, "DiskUUID");
-            row.model = string(&v, "MediaName");
-            row.mount = string(&v, "MountPoint");
-            row.mounted = !row.mount.is_empty();
-            row.physical = match string(&v, "VirtualOrPhysical").as_str() {
-                "Physical" => Some(true),
-                "Virtual" => Some(false),
-                _ => None,
-            };
-            row.smart = string(&v, "SMARTStatus");
-            row.fs = string(&v, "FilesystemType");
-            if let Some(d) = v.as_dictionary() {
-                row.external = d.get("Internal").and_then(Value::as_boolean).map(|b| !b);
-                row.ssd = d.get("SolidState").and_then(Value::as_boolean);
-                row.free = d.get("FreeSpace").and_then(Value::as_unsigned_integer);
-            }
+    // Keep diskutil concurrency bounded even on hosts with many mounted images.
+    let mut rows = out
+        .iter_mut()
+        .filter(|r| r.parent.is_empty() || r.format == "EFI" || r.mounted);
+    while let Some(first) = rows.next() {
+        if let Some(second) = rows.next() {
+            tokio::join!(inspect_disk(first), inspect_disk(second));
+        } else {
+            inspect_disk(first).await;
         }
     }
     Ok(out)
 }
+async fn inspect_disk(row: &mut Disk) {
+    let Ok(raw) = stdout("/usr/sbin/diskutil", &["info", "-plist", &row.id]).await else {
+        return;
+    };
+    let Ok(v) = Value::from_reader(Cursor::new(raw)) else {
+        return;
+    };
+    row.uuid = string(&v, "DiskUUID");
+    row.model = string(&v, "MediaName");
+    row.mount = string(&v, "MountPoint");
+    row.mounted = !row.mount.is_empty();
+    row.physical = match string(&v, "VirtualOrPhysical").as_str() {
+        "Physical" => Some(true),
+        "Virtual" => Some(false),
+        _ => None,
+    };
+    row.smart = string(&v, "SMARTStatus");
+    row.fs = string(&v, "FilesystemType");
+    if let Some(d) = v.as_dictionary() {
+        row.external = d.get("Internal").and_then(Value::as_boolean).map(|b| !b);
+        row.ssd = d.get("SolidState").and_then(Value::as_boolean);
+        row.free = d.get("FreeSpace").and_then(Value::as_unsigned_integer);
+    }
+}
+
 #[derive(Serialize, Default)]
 pub struct Machine {
     full: bool,
@@ -313,7 +323,7 @@ async fn system_media() -> Option<bool> {
 }
 
 pub async fn scan(full: bool) -> Machine {
-    let (hardware, solid_state, os, arch, disks, nvram, gpu, power, other) = tokio::join!(
+    let (hardware, solid_state, disks, nvram, gpu, power, other) = tokio::join!(
         text(
             "/usr/sbin/sysctl",
             &[
@@ -322,12 +332,12 @@ pub async fn scan(full: bool) -> Machine {
                 "hw.physicalcpu",
                 "hw.logicalcpu",
                 "hw.memsize",
-                "hw.cpufrequency"
+                "hw.cpufrequency",
+                "hw.machine",
+                "kern.osproductversion"
             ]
         ),
         system_media(),
-        text("/usr/bin/sw_vers", &["-productVersion"]),
-        text("/usr/bin/uname", &["-m"]),
         disks(),
         nvram(),
         profile(&["SPDisplaysDataType"]),
@@ -347,6 +357,8 @@ pub async fn scan(full: bool) -> Machine {
             }
         }
     );
+    let os = field(&hardware, "kern.osproductversion");
+    let arch = field(&hardware, "hw.machine");
     let mut groups = BTreeMap::new();
     for v in [gpu, other] {
         if let Json::Object(obj) = v {
@@ -366,8 +378,16 @@ pub async fn scan(full: bool) -> Machine {
             .ok()
             .filter(|n| *n > 0),
         solid_state,
-        os,
-        arch,
+        os: if os.is_empty() {
+            text("/usr/bin/sw_vers", &["-productVersion"]).await
+        } else {
+            os.into()
+        },
+        arch: if arch.is_empty() {
+            text("/usr/bin/uname", &["-m"]).await
+        } else {
+            arch.into()
+        },
         disks: disks.ok(),
         groups,
         nvram: nvram.ok(),
@@ -379,6 +399,7 @@ pub async fn scan(full: bool) -> Machine {
 pub struct Sample {
     pub(crate) gpu: Option<u64>,
     gpu_c: Option<u64>,
+    cpu_c: Option<i16>,
     pub(crate) ticks: Vec<u64>,
     pub(crate) memory: BTreeMap<String, u64>,
     pressure: Option<u8>,
@@ -572,7 +593,8 @@ pub async fn sample() -> Sample {
     sample_for(None).await
 }
 pub async fn sample_for(volume: Option<Volume>) -> Sample {
-    let (gpu, vm, stats, space) = tokio::join!(
+    let (cpu_c, gpu, vm, stats, space) = tokio::join!(
+        crate::smc::temperature(),
         gpu_readings(),
         text("/usr/bin/vm_stat", &[]),
         text(
@@ -608,6 +630,7 @@ pub async fn sample_for(volume: Option<Volume>) -> Sample {
     Sample {
         gpu,
         gpu_c,
+        cpu_c,
         ticks: if status == 0 {
             buf.map(u64::from).to_vec()
         } else {

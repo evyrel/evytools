@@ -1,6 +1,6 @@
 # interface | интерфейс
 
-evytools 2.0.0-alpha.2 · macOS · 1240 x 800
+evytools 2.0.0-alpha.3 · macOS · 1240 x 800
 
 native visual-qa app captures with hardware details, identifiers and local paths hidden before capture. real telemetry stays active during occluded capture. the EFI, OpenCore, kext and ACPI captures use the official OpenCore 1.0.8 Sample.plist without boot files. the findings refer to this incomplete sample.
 

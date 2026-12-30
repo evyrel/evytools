@@ -126,6 +126,7 @@ export const averages = z
   )
   .max(7);
 export const sample = z.object({
+  cpu_c: num.int().min(1).max(125).nullish().catch(null),
   gpu_c: num.int().min(1).max(150).nullish().catch(null),
   gpu: num.min(0).max(100).nullish(),
   write_failed: bool.optional(),

@@ -20,6 +20,7 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
             document.body.dataset.samples = String(n);
             return {
               ticks: [n, n, n * 6, n * 2],
+              cpu_c: n === 2 ? 42 : -20,
               gpu_c: n === 1 ? 61 : 255,
               gpu: n === 1 ? 0 : null,
               memory: { used: 50 },
@@ -56,6 +57,7 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
   await expect(values).toHaveText(["N/A", "0%", "50%", "100%"]);
   await expect(page.getByText(/61 °C/)).toBeVisible();
   await page.clock.fastForward(31000);
+  await expect(page.getByText(/42 °C/)).toBeVisible();
   await expect(page.getByText(/255 °C/)).toHaveCount(0);
   await expect(values).toHaveText(["40%", "N/A", "50%", "100%"]);
   const visibility = async (hidden: boolean) =>
@@ -71,11 +73,13 @@ test("telemetry pauses when hidden and restarts with a fresh baseline", async ({
   await page.clock.fastForward(65000);
   expect(await page.locator("body").getAttribute("data-samples")).toBe(last);
   await visibility(false);
+  await expect(page.getByText(/42 °C/)).toHaveCount(0);
   await expect(values.first()).toHaveText("N/A");
   await page.clock.fastForward(31000);
   await expect(values.first()).toHaveText("40%");
   if (!(await page.locator(".more").evaluate((e) => e.hasAttribute("open"))))
     await page.locator(".more summary").click();
+  await expect(page.getByText(/-20 °C/)).toHaveCount(0);
   await page.locator("nav button").filter({ hasText: "Disks" }).click();
   await page.getByLabel("Monitored volume").selectOption("disk4s1");
   await page.locator("nav button").first().click();

@@ -59,7 +59,7 @@ export function Dashboard({
       "CPU",
       machine?.cpu?.replace(/\(R\)|\(TM\)| CPU| @.*/g, "") || "N/A",
       history.at(-1) ?? null,
-      usage,
+      data?.cpu_c == null ? usage : usage + " · " + data.cpu_c + " °C",
       data?.ticks.length === 4 ? t("Sampling", "Замер") : unavailable,
       4,
     ],

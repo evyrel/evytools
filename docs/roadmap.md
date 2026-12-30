@@ -1,5 +1,10 @@
 # roadmap
 
+## 2.0.0-alpha.3
+
+- read-only TC0D sensor, bounded disk inventory and a recovery drill on a remounted test image
+- still open - additional sensor types, independent physical boot trials and foreground profiling
+
 ## 2.0.0-alpha.2
 
 - monitored local volumes, IOAccelerator GPU temperatures and offline staging from six pinned archives

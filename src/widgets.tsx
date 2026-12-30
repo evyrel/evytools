@@ -207,10 +207,12 @@ export function Monitor({
         )}
         <Readings t={t} />
         <Row name={t("CPU temperature", "Температура CPU")}>
-          {t(
-            "N/A · no verified temperature source",
-            "N/A · нет проверенного источника температуры",
-          )}
+          {data?.cpu_c == null
+            ? t(
+                "N/A · AppleSMC TC0D unavailable",
+                "N/A · AppleSMC TC0D недоступен",
+              )
+            : data.cpu_c + " °C · AppleSMC TC0D"}
         </Row>
       </>
       <Row name={t("System volume capacity", "Ёмкость системного тома")}>

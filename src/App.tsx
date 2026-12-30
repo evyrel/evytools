@@ -1431,7 +1431,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">2.0.0-alpha.2</Row>
+            <Row name="evytools">2.0.0-alpha.3</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />
