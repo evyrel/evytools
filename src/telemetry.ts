@@ -21,13 +21,22 @@ export function useTelemetry(interval: number, volume?: string) {
     let timer: number;
     async function tick() {
       clearTimeout(timer);
-      if (disposed || pending || document.hidden) return;
+      if (
+        disposed ||
+        pending ||
+        (import.meta.env.MODE !== "visual-qa" && document.hidden)
+      )
+        return;
       pending = true;
       try {
         const reading = sample.parse(
           await invoke("sample", { volume: volume || null }),
         );
-        if (disposed || document.hidden) return;
+        if (
+          disposed ||
+          (import.meta.env.MODE !== "visual-qa" && document.hidden)
+        )
+          return;
         const load = cpuLoad(previous, reading.ticks);
         previous = reading.ticks;
         set(reading);
@@ -39,7 +48,10 @@ export function useTelemetry(interval: number, volume?: string) {
         set(undefined);
       } finally {
         pending = false;
-        if (!disposed && !document.hidden)
+        if (
+          !disposed &&
+          (import.meta.env.MODE === "visual-qa" || !document.hidden)
+        )
           timer = window.setTimeout(tick, Math.max(2, interval) * 1000);
       }
     }

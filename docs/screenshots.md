@@ -1,10 +1,10 @@
 # interface | интерфейс
 
-evytools 2.0.0-alpha.1 · macOS · 1240 x 800
+evytools 2.0.0-alpha.2 · macOS · 1240 x 800
 
-native app captures with hardware details, identifiers and local paths hidden before capture. the EFI, OpenCore, kext and ACPI captures use the official OpenCore 1.0.8 Sample.plist without boot files. the findings refer to this incomplete sample.
+native visual-qa app captures with hardware details, identifiers and local paths hidden before capture. real telemetry stays active during occluded capture. the EFI, OpenCore, kext and ACPI captures use the official OpenCore 1.0.8 Sample.plist without boot files. the findings refer to this incomplete sample.
 
-снимки окна приложения. сведения о комплектующих, идентификаторы и локальные пути скрыты до съёмки. для снимков EFI, OpenCore, kext и ACPI открыт официальный Sample.plist из OpenCore 1.0.8 без загрузочных файлов. замечания относятся к этому неполному примеру.
+снимки окна приложения в режиме visual-qa. в этом режиме опрос датчиков продолжается при перекрытом окне. сведения о комплектующих, идентификаторы и локальные пути скрыты до съёмки. для снимков EFI, OpenCore, kext и ACPI открыт официальный Sample.plist из OpenCore 1.0.8 без загрузочных файлов. замечания относятся к этому неполному примеру.
 
 [evytools](../readme.md)
 

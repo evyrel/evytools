@@ -31,3 +31,18 @@ The previous [overview](assets/previous-overview.webp) and the [current overview
 On 2026-12-27 both native overview captures reported a viewport and scroll area of 1040 x 727 inside a 1240 x 800 window. The second overlay placed the lower baseline at approximately y489. The hardware masks cleared the titles. The four dials showed live utilization, with separate coverage text for incomplete diagnostics. The reference camera image remains external.
 
 With the visual-qa feature, EVY_REDACT and EVY_VISUAL_SAMPLE enabled, capture each language to an en or ru subfolder with separate log files ending in -en and -ru. Run `node scripts/check-captures.mjs <capture-folder> <log-prefix>` to verify the ordered pages, locale, PNG dimensions and scroll bounds. Inspect content and redactions manually before converting the reviewed captures. The GPU and audio gallery images use a separate acquisition with no EFI loaded.
+
+## repeatable capture on an occluded display
+
+Production pauses polling when WebKit reports a hidden document. A capture build can keep real sensor polling and the dot field active in an occluded window. Use a fresh directory for the separate frontend and set both the Vite mode and Rust feature. Never package that build. The harness waits for CPU, memory and volume readings. It records the animation callback rate only when the document is visible.
+
+```sh
+source scripts/env.sh
+node_modules/.bin/vite build --mode visual-qa --outDir ../build/intermediate/webqa
+TAURI_CONFIG='{"build":{"frontendDist":"../../build/intermediate/webqa"}}' \
+  cargo build --manifest-path src-tauri/Cargo.toml --locked --release --features custom-protocol,visual-qa
+```
+
+Use the unmodified OpenCore sample at temporary/visual-sample/OC/config.plist under the selected local store. Set EVY_SCREENSHOTS to an empty folder and EVY_VISUAL_LANG to en or ru. Set EVY_REDACT=1 and EVY_VISUAL_SAMPLE=1 when launching the capture executable. Stop the test process after the log reports 20 screens.
+
+On 2026-12-31 the native QA build produced 20 screens per language at 1240 x 800. Both overview viewports measured 1040 x 727 with matching scroll bounds. A monochrome 50% overlay of the scaled reference and the Russian capture aligned the four card edges and dial baselines. The GPU label accommodated the measured temperature in both languages. The desktop reported a hidden document, so frame timing was unavailable. The archived production frontend matched a fresh standard build byte for byte.

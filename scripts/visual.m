@@ -16,6 +16,19 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
     NSString *script = waiting
         ? @"(() => {const c=document.querySelector('.content'); return !!c && getComputedStyle(c).opacity==='1' && !document.querySelector('[role=status]') && document.fonts.status==='loaded'})()"
         : [NSString stringWithFormat:@"(() => {if(!document.querySelector('.refresh') || document.querySelector('[role=status]'))return false; document.querySelectorAll('nav button')[%lu].click();return true})()", (unsigned long)(i == 19 ? 3 : i)];
+    if (waiting && i == 0) {
+        // Wait for two real samples. Frame timing requires an unobscured view.
+        script = @"(() => {"
+        "const meters = [...document.querySelectorAll('.dial strong')];"
+        "if(meters.length !== 4 || document.querySelector('[role=status]')) return false;"
+        "if (!document.hidden && !window.frameAudit) {"
+        "const samples = window.frameAudit = [];"
+        "const observe = t => { samples.push(t); if(samples.length < 121) requestAnimationFrame(observe) };"
+        "requestAnimationFrame(observe);"
+        "}"
+        "return (document.hidden || window.frameAudit?.length === 121) && [0,2,3].every(n => meters[n].textContent.includes('%'))"
+        "})()";
+    }
     if ([pages[i] isEqualToString:@"opencore"]) {
         script = waiting ? @"(() => {const tab=document.querySelectorAll('.page-1 .tabs button')[4]; if(!tab)return false;if(!tab.classList.contains('active')){tab.click();return false}return true})()" : @"(() => {document.querySelectorAll('nav button')[2].click();return true})()";
     } else if (waiting && i == 19) {
@@ -65,6 +78,12 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
                 inspect(view,i,retry+1,waiting || (!err && [ready boolValue]));
             });
             return;
+        }
+        if (i == 0) {
+            [view evaluateJavaScript:@"document.hidden ? 0 : 120000/(window.frameAudit[120]-window.frameAudit[0])" completionHandler:^(NSNumber *rate, NSError *failure) {
+                if (!failure && rate.doubleValue > 0) NSLog(@"overview animation callbacks %.1f Hz", rate.doubleValue);
+                else NSLog(@"frame timing unavailable");
+            }];
         }
         [view evaluateJavaScript:@"(() => { const c=document.querySelector('.content');return [document.documentElement.lang,c.clientWidth,c.scrollWidth,c.clientHeight,c.scrollHeight,getComputedStyle(document.querySelector('h1')).fontSize] })()" completionHandler:^(id result, NSError *failure){
             if (!failure) NSLog(@"screen %@ %@",pages[i],[result componentsJoinedByString:@","]);

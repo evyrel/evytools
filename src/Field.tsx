@@ -8,7 +8,8 @@ export function Field() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     function visibility() {
-      if (canvas) canvas.hidden = document.hidden;
+      if (canvas)
+        canvas.hidden = import.meta.env.MODE !== "visual-qa" && document.hidden;
     }
     const paint = () => {
       const scale = Math.min(window.devicePixelRatio, 2);
