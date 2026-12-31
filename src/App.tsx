@@ -28,7 +28,7 @@ import { copy } from "./locales";
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "./useReducedMotion";
 import * as I from "./icons";
 import * as M from "./model";
 import { articles, messages, names } from "./locales";
@@ -1431,7 +1431,7 @@ export function App() {
             </Row>
           </Section>
           <Section title={name(18)}>
-            <Row name="evytools">2.0.0-alpha.3</Row>
+            <Row name="evytools">2.0.0-alpha.4</Row>
             <button onClick={() => go(18)}>
               {t(...copy.updateChecklist)}
               <I.CaretRight />

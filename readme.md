@@ -23,7 +23,7 @@
 
 ## english
 
-**2.0.0-alpha.3 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
+**2.0.0-alpha.4 preview for Intel.** use evytools to inspect a Hackintosh, compare two boots or review an OpenCore configuration before changing it. the app reads an imported EFI and saves edits in a separate folder. mounting an EFI requires confirmation and requests read-only access. firmware stays untouched.
 
 ### installation and requirements
 
@@ -93,7 +93,7 @@ by [evyrel](https://github.com/evyrel) · [MIT](LICENSE) · [third-party notices
 
 ## русский
 
-**предварительная версия 2.0.0-alpha.3 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
+**предварительная версия 2.0.0-alpha.4 для Intel.** в evytools можно проверить оборудование Hackintosh, сравнить две загрузки и изучить конфигурацию OpenCore. приложение читает импортированную EFI и сохраняет правки в отдельной папке. для подключения EFI только для чтения нужно подтверждение. прошивка остаётся без изменений.
 
 ### установка и требования
 

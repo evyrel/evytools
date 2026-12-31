@@ -282,19 +282,25 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
     if !choose && saved.as_ref().is_some_and(|(_, id)| id != &identity) {
         return Err("storage".into());
     }
-    let storage = Storage::open(&base).map_err(|_| "storage")?;
+    let path = base.clone();
+    let (storage, startup, backups) = tokio::task::spawn_blocking(move || {
+        let (store, state) = Storage::resume(&path).map_err(|_| "storage")?;
+        let backups = Tree::list(&store).map_err(error)?;
+        Ok::<_, String>((store, state, backups))
+    })
+    .await
+    .map_err(|_| "failed")??;
     let record = json!([base, identity]).to_string();
     if choose || saved.is_none() {
         defaults(&["write", DOMAIN, "storage", "-string", &record])
             .await
             .ok_or("storage")?;
     }
-    let prefs = storage
-        .last("settings")
-        .map_err(error)?
+    let prefs = startup
+        .settings
         .and_then(|body| serde_json::from_str::<Preferences>(&body).ok());
     if !choose
-        && let Some(bounds) = storage.last("window").map_err(error)?
+        && let Some(bounds) = startup.window
         && let Ok((x, y, w, h)) = serde_json::from_str::<(i32, i32, u32, u32)>(&bounds)
         && window
             .available_monitors()
@@ -333,17 +339,14 @@ async fn start(choose: bool, s: &mut Session, window: &tauri::WebviewWindow) -> 
     let page = if cfg!(feature = "visual-qa") {
         0
     } else {
-        storage
-            .last("page")
-            .map_err(error)?
+        startup
+            .page
+            .as_deref()
             .and_then(|s| s.parse::<u8>().ok())
             .filter(|i| *i < 19)
             .unwrap_or(0)
     };
-    let fresh = prefs.is_none()
-        && storage.last("page").map_err(error)?.is_none()
-        && storage.last("scan").map_err(error)?.is_none();
-    let backups = Tree::list(&storage).map_err(error)?;
+    let fresh = prefs.is_none() && startup.page.is_none() && !startup.scanned;
     s.recorder = prefs
         .as_ref()
         .filter(|p| p.metrics)

@@ -12,8 +12,40 @@ pub struct Storage {
     device: u64,
     inode: u64,
 }
+pub struct Startup {
+    pub settings: Option<String>,
+    pub window: Option<String>,
+    pub page: Option<String>,
+    pub scanned: bool,
+}
 impl Storage {
     pub fn open(base: &Path) -> Result<Self> {
+        Self::initialize(base).map(|(store, _)| store)
+    }
+
+    pub fn resume(base: &Path) -> Result<(Self, Startup)> {
+        let (store, db) = Self::initialize(base)?;
+        // One read snapshot on the verified connection. Do not load historical scan bodies.
+        let state = db.query_row(
+            "SELECT
+             (SELECT body FROM entries WHERE kind='settings' ORDER BY id DESC LIMIT 1),
+             (SELECT body FROM entries WHERE kind='window' ORDER BY id DESC LIMIT 1),
+             (SELECT body FROM entries WHERE kind='page' ORDER BY id DESC LIMIT 1),
+             EXISTS(SELECT 1 FROM entries WHERE kind='scan')",
+            [],
+            |row| {
+                Ok(Startup {
+                    settings: row.get(0)?,
+                    window: row.get(1)?,
+                    page: row.get(2)?,
+                    scanned: row.get(3)?,
+                })
+            },
+        )?;
+        Ok((store, state))
+    }
+
+    fn initialize(base: &Path) -> Result<(Self, Connection)> {
         ensure!(
             base.is_absolute() && base.canonicalize()? == base && base.is_dir(),
             "storage"
@@ -37,19 +69,20 @@ impl Storage {
         };
         let mut db = this.connect()?;
         let tx = db.transaction()?;
-        ensure!(
-            tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i32>(0))? <= 1,
-            "version"
-        );
+        let version = tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i32>(0))?;
+        ensure!(version <= 1, "version");
         tx.execute_batch("CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY,stamp INTEGER NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL);
- CREATE INDEX IF NOT EXISTS by_kind ON entries(kind,id); PRAGMA user_version=1;")?;
+ CREATE INDEX IF NOT EXISTS by_kind ON entries(kind,id);")?;
+        if version == 0 {
+            tx.pragma_update(None, "user_version", 1)?;
+        }
         crate::monitor::prepare(&tx, now())?;
         tx.commit()?;
         ensure!(
             db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))? == "ok",
             "database"
         );
-        Ok(this)
+        Ok((this, db))
     }
     pub fn dir(&self, name: &str) -> Result<PathBuf> {
         let mut p = self.root.clone();
@@ -166,6 +199,32 @@ pub fn unique() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn resume_preserves_latest_settings_and_rejects_newer_schemas() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let base = temp.path().canonicalize()?;
+        let (store, first) = Storage::resume(&base)?;
+        assert!(
+            first.page.is_none()
+                && first.window.is_none()
+                && first.settings.is_none()
+                && !first.scanned
+        );
+        store.save("settings", "old")?;
+        store.save("settings", "current")?;
+        store.save("window", "bounds")?;
+        store.save("page", "7")?;
+        store.save("scan", "private")?;
+        let (_, state) = Storage::resume(&base)?;
+        assert_eq!(state.settings.as_deref(), Some("current"));
+        assert_eq!(state.window.as_deref(), Some("bounds"));
+        assert_eq!(state.page.as_deref(), Some("7"));
+        assert!(state.scanned);
+        store.connect()?.pragma_update(None, "user_version", 2)?;
+        assert!(Storage::resume(&base).is_err());
+        assert_eq!(store.last("settings")?.as_deref(), Some("current"));
+        Ok(())
+    }
     #[test]
     fn transactions() -> Result<()> {
         let tmp = tempfile::tempdir()?;

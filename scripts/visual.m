@@ -37,6 +37,10 @@ static void inspect(WKWebView *view, NSUInteger i, NSUInteger retry, BOOL waitin
     if (waiting && i == 2 && NSProcessInfo.processInfo.environment[@"EVY_VISUAL_SAMPLE"]) {
         script = @"(() => { if(document.querySelector('[role=status]'))return false; const open=document.querySelector('.page-1 .empty button.primary'); if(open){open.click();return false} return !!document.querySelector('.page-1 .tabs') })()";
     }
+    if (waiting && [pages[i] isEqualToString:@"hardware"]) {
+        // The monitor starts its own CPU baseline after navigation.
+        script = @"(() => document.querySelector('.page-4 .monitor h2')?.textContent.includes('%') && !document.querySelector('[role=status]'))()";
+    }
     if (waiting && i == 11) {
         script = @"(() => { const c=document.querySelector('.page-6'); if(!c||document.querySelector('[role=status]'))return false; if(!c.dataset.scanned){c.dataset.scanned='1';c.querySelector('section .heading button').click();return false} return true })()";
     }

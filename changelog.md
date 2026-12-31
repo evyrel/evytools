@@ -1,5 +1,11 @@
 # changelog
 
+## 2.0.0-alpha.4 · 2026-12-31 · preview
+
+- restore application state in one database query, follow live Reduce Motion changes and add a [native launch measurement](docs/releases/2.0.0-alpha.4.md)
+
+При запуске состояние приложения читается одним запросом. Системная настройка движения применяется сразу. Добавлен инструмент измерения запуска.
+
 ## 2.0.0-alpha.3 · 2026-12-31 · preview
 
 - add read-only CPU temperature, reduce scan process launches and [exercise recovery on a remounted APFS image](docs/releases/2.0.0-alpha.3.md)

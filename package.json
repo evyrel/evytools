@@ -1,6 +1,6 @@
 {
   "name": "evytools",
-  "version": "2.0.0-alpha.3",
+  "version": "2.0.0-alpha.4",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,6 @@
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
     "@tauri-apps/api": "2.13.0",
-    "motion": "15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"

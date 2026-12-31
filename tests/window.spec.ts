@@ -265,6 +265,11 @@ test("first launch, language, accessible preferences and reduced motion", async 
   await page.goto("/");
   const welcome = page.getByRole("dialog");
   await expect(welcome).toContainText("/fixture");
+  await expect(page.locator(".app")).toHaveClass(/still/);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".app")).not.toHaveClass(/still/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".app")).toHaveClass(/still/);
   await welcome.getByRole("combobox").selectOption("ru");
   await welcome.getByText("Пропустить").click();
   await page.locator("nav button").first().focus();
